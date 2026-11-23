@@ -521,7 +521,7 @@ button:focus:not(:focus-visible){outline:none}
 (function(){
 "use strict";
 const app = document.getElementById('app');
-const APP_VERSION = '46';
+const APP_VERSION = '47';
 const LS_P = 'kopfsache.progress.v1', LS_M = 'kopfsache.modules.v1';
 const NAME = 'Fabian';
 
@@ -946,7 +946,7 @@ function buildQ(q, m){
   else { prompt = rand(q.prompts && q.prompts.length ? q.prompts : ['?']); answer = rand(corr); others = pick(wr,3); }
   const options = shuffle([answer, ...others]);
   const a = options.indexOf(answer);
-  return { prompt, code:q.code||'', mono:!!q.mono, options, answer:a, answers:[a], inverse:!!inverse, explain: q.explain||'', fig };
+  return { prompt, code:q.code||'', mono:!!q.mono, options, answer:a, answers:[a], inverse:!!inverse, explain: q.explain||'', fig, anw:!!q.anw };
 }
 function selectQs(m, mode, n){
   n = n || 10;
@@ -1378,7 +1378,7 @@ function qBlock(item, i, act, label, m, showFig){
   const code = b.code ? `<pre class="code">${esc(b.code)}</pre>` : '';
   const hint = b.multi && !answered ? `<div class="mhint">Mehrere Antworten können richtig sein – alle passenden antippen, dann prüfen.</div>` : '';
   const check = b.multi && !answered ? `<button class="btn acc" style="margin-top:14px;width:100%" data-act="${act === 'tAns' ? 'tCheck' : act === 'gAns' ? 'gCheck' : 'lCheck'}" data-i="${i}" ${sel.length ? '' : 'disabled'}>Antwort prüfen</button>` : '';
-  const tag = b.exam ? (b.src && /Altklausur/.test(b.src) ? ' · 📜 Altklausur' : ' · 🎓 Testfrage vom Prof') : b.original ? ' · 📝 Original-Moodle-Frage' : (b.gen ? ' · 🎲 neue Zahlen' : '');
+  const tag = b.exam ? (b.src && /Altklausur/.test(b.src) ? ' · 📜 Altklausur' : ' · 🎓 Testfrage vom Prof') : b.original ? ' · 📝 Original-Moodle-Frage' : b.anw ? ' · 🧪 Anwendung' : (b.gen ? ' · 🎲 neue Zahlen' : '');
   const pen = item.qid && m && (answered || act !== 'gAns') ? `<button class="qedit" data-act="qEdit" data-m="${esc(m.id)}" data-q="${esc(item.qid)}" aria-label="Frage bearbeiten">✏️</button>` : '';
   return `<div class="qcard">${pen}<div class="qhead">${label}${tag}</div>${ctx}${pre}<div class="qtext">${promptHtml(b)}</div>${code}${hint}<div class="opts ${answered?'locked':''}">${opts}</div>${check}${fb}${fig}</div>`;
 }
