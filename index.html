@@ -171,7 +171,8 @@ h1,h2,h3,.disp{font-family:"Bricolage Grotesque",Nunito,sans-serif;letter-spacin
 .article ul{margin:0 0 16px;padding-left:24px}
 .article li{margin-bottom:6px}
 .article li.sub{margin-left:22px;list-style:circle}
-.article li.num{list-style:none;margin-left:-20px}
+.article h4{margin:18px 0 6px;font-size:17px;color:var(--gold)}
+.article li.num{list-style:none;margin-left:-20px;width:auto;height:auto;border-radius:0;background:none;color:inherit;display:list-item;font-weight:inherit;font-family:inherit}
 .tblwrap{overflow-x:auto;margin:6px 0 18px}
 .tbl{border-collapse:collapse;width:100%;font-size:15px}
 .qctx{background:rgba(255,255,255,.04);border-left:3px solid var(--acc);border-radius:10px;padding:10px 14px;margin:0 0 14px;font-size:14.5px;line-height:1.5;color:var(--muted)}
@@ -527,7 +528,7 @@ button:focus:not(:focus-visible){outline:none}
 (function(){
 "use strict";
 const app = document.getElementById('app');
-const APP_VERSION = '49';
+const APP_VERSION = '50';
 const LS_P = 'kopfsache.progress.v1', LS_M = 'kopfsache.modules.v1';
 const NAME = 'Fabian';
 
@@ -572,6 +573,7 @@ function md(t, m){
     flushM();
     const fm = l.match(/^\[\[fig:([\w-]+)\]\]$/);
     if (fm){ flushP(); closeL(); html += figHtml(m, fm[1]); continue; }
+    if (l.startsWith('### ')){ flushP(); closeL(); html+='<h4>'+inline(l.slice(4))+'</h4>'; continue; }
     if (l.startsWith('## ')){ flushP(); closeL(); html+='<h3>'+inline(l.slice(3))+'</h3>'; continue; }
     if (/^[-•] /.test(l)){ flushP(); if(!list){ html+='<ul>'; list=true; } html+='<li'+(/^\s{2,}/.test(raw)?' class="sub"':'')+'>'+inline(l.slice(2))+'</li>'; continue; }
     if (/^\d+\. /.test(l)){ flushP(); if(!list){ html+='<ul>'; list=true; } html+='<li class="num">'+inline(l)+'</li>'; continue; }
@@ -2706,7 +2708,7 @@ function hl(src){
 function mdInline(t){
   return esc(t).replace(/`([^`]+)`/g, (_, c) => `<code>${c}</code>`).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\*([^*\s][^*]*)\*/g, '<i>$1</i>');
 }
-function md(src){
+function cwMd(src){
   const lines = String(src || '').trim().split('\n'); let out = '', list = null, para = [];
   const flushP = () => { if (para.length){ out += `<p>${mdInline(para.join(' '))}</p>`; para = []; } };
   const flushL = () => { if (list){ out += `</${list}>`; list = null; } };
@@ -2857,8 +2859,8 @@ function vCwl(){
   const T = st.test, idx = ch.levels.indexOf(lv);
   const head = T ? `<span class="pill">${cwCh(T.ch).kind === 'rev' ? '🔁 Wiederholung' : '🏁 Kapiteltest'} · ${T.idx + 1} / ${T.items.length}</span>` : `<span class="pill">${esc(ch.emoji)} ${esc(ch.title)} · ${idx + 1} / ${ch.levels.length}</span>`;
   let body = '';
-  if (lv.t === 'read') body = `<div class="cwtext">${md(lv.text)}</div>`;
-  else body = `<div class="cwq">${md(lv.q)}</div>` + cwBody(lv, st);
+  if (lv.t === 'read') body = `<div class="cwtext">${cwMd(lv.text)}</div>`;
+  else body = `<div class="cwq">${cwMd(lv.q)}</div>` + cwBody(lv, st);
   const hints = lv.hints || [];
   const fb = cwFeedback(lv, st);
   let btns = '';
@@ -2941,7 +2943,7 @@ function cwFeedback(lv, st){
     const ok = T ? st.testOk : !st.sol;
     const stars = !T ? `<span class="cwstars">${st.got ? '⭐'.repeat(st.got) : '👀'}</span>` : '';
     const head = T ? (ok ? '✅ Richtig!' : '❌ Leider falsch') : st.sol ? 'Lösung angesehen – wiederhol das Level später nochmal' : st.wrong || st.hints ? '✅ Geschafft!' : '🏆 Perfekt – auf Anhieb!';
-    return `<div class="cwfb ${ok ? 'ok' : 'bad'}"><b>${head}${stars}</b>${md(lv.explain)}</div>`;
+    return `<div class="cwfb ${ok ? 'ok' : 'bad'}"><b>${head}${stars}</b>${cwMd(lv.explain)}</div>`;
   }
   if (st.msg) return `<div class="cwfb ${st.msgOk ? 'ok' : 'bad'}"><b>${st.msg}</b></div>`;
   return '';
