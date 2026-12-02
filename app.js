@@ -201,20 +201,20 @@ function computeTheme() {
 }
 
 const rnd = (n) => { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x); };
-// Schneeflocke mit sechs Armen
+// Schneeflocke mit sechs Armen (zweimal gezeichnet: dunkler Rand für Kontrast, weiß darüber – ohne teure Filter)
 function flakeSVG(w, op) {
-  const arm = '<line x1="0" y1="-9" x2="0" y2="9"/><line x1="0" y1="-6" x2="-2.6" y2="-8.4"/><line x1="0" y1="-6" x2="2.6" y2="-8.4"/><line x1="0" y1="6" x2="-2.6" y2="8.4"/><line x1="0" y1="6" x2="2.6" y2="8.4"/>';
-  return '<svg viewBox="-10 -10 20 20" width="' + w + '" height="' + w + '" style="display:block;opacity:' + op + ';filter:drop-shadow(0 0 1px rgba(70,95,130,.55))"><g stroke="#fff" stroke-width="1.5" stroke-linecap="round" fill="none">' + [0, 60, 120].map(r => '<g transform="rotate(' + r + ')">' + arm + '</g>').join('') + '</g></svg>';
+  const arm = '<path d="M0-9V9M0-6l-2.6-2.4M0-6l2.6-2.4M0 6l-2.6 2.4M0 6l2.6 2.4"/>';
+  const g = (st, sw) => '<g stroke="' + st + '" stroke-width="' + sw + '" stroke-linecap="round" fill="none">' + [0, 60, 120].map(r => '<g transform="rotate(' + r + ')">' + arm + '</g>').join('') + '</g>';
+  return '<svg viewBox="-11 -11 22 22" width="' + w + '" height="' + w + '" style="display:block;opacity:' + op + '">' + g('rgba(80,105,140,.35)', 2.8) + g('#fff', 1.4) + '</svg>';
 }
 function snowHTML(n, seed, dur, spread) {
   return Array.from({ length: n }, (_, i) => {
-    const r = (k) => rnd(seed + i * 7 + k), big = r(1) > 0.45, w = big ? Math.round(9 + r(2) * 13) : Math.round(3 + r(2) * 3), d = (dur[0] + r(3) * (dur[1] - dur[0])).toFixed(1);
-    const inner = big ? flakeSVG(w, (0.75 + r(4) * 0.25).toFixed(2)) : '<span style="display:block;width:' + w + 'px;height:' + w + 'px;border-radius:50%;background:#fff;box-shadow:0 0 2px rgba(70,95,130,.5);opacity:' + (0.7 + r(4) * 0.3).toFixed(2) + '"></span>';
-    return '<span class="flk" style="left:' + (r(5) * 100).toFixed(1) + '%;animation-duration:' + d + 's;animation-delay:-' + (r(6) * spread).toFixed(1) + 's"><span class="flk-in" style="animation-duration:' + (2.4 + r(7) * 2.4).toFixed(1) + 's">' + inner + '</span></span>';
+    const r = (k) => rnd(seed + i * 7 + k), w = Math.round(8 + r(2) * 14), d = (dur[0] + r(3) * (dur[1] - dur[0])).toFixed(1);
+    return '<span class="flk" style="left:' + (r(5) * 100).toFixed(1) + '%;animation-duration:' + d + 's;animation-delay:-' + (r(6) * spread).toFixed(1) + 's"><span class="flk-in" style="animation-duration:' + (2.4 + r(7) * 2.4).toFixed(1) + 's">' + flakeSVG(w, (0.8 + r(4) * 0.2).toFixed(2)) + '</span></span>';
   }).join('');
 }
 function particlesHTML(kind, n) {
-  if (kind === 'snow') return snowHTML(n || 26, 1, [6, 11], 11);
+  if (kind === 'snow') return snowHTML(n || 22, 1, [6, 11], 11);
   if (kind === 'snowOld') return Array.from({ length: 30 }, (_, i) => '<span style="position:absolute;top:-12px;left:' + Math.round(rnd(i + 1) * 100) + '%;width:' + (3 + Math.round(rnd(i + 7) * 3)) + 'px;height:' + (3 + Math.round(rnd(i + 7) * 3)) + 'px;border-radius:50%;background:#fff;opacity:' + (0.6 + rnd(i + 5) * 0.4).toFixed(2) + ';animation:fall ' + (7 + rnd(i + 9) * 7).toFixed(1) + 's linear infinite;animation-delay:-' + (rnd(i + 11) * 14).toFixed(1) + 's"></span>').join('');
   if (kind === 'confetti') { const c = ['#C4243B', '#F2B8C2', '#E8C468', '#fff', '#B9C8EC']; return Array.from({ length: 28 }, (_, i) => '<span style="position:absolute;top:-12px;left:' + Math.round(rnd(i + 1) * 100) + '%;width:' + (5 + Math.round(rnd(i + 7) * 4)) + 'px;height:' + (8 + Math.round(rnd(i + 3) * 6)) + 'px;border-radius:2px;background:' + c[i % c.length] + ';animation:fall ' + (4 + rnd(i + 9) * 4).toFixed(1) + 's linear infinite;animation-delay:-' + (rnd(i + 11) * 8).toFixed(1) + 's"></span>').join(''); }
   if (kind === 'hearts') { const c = ['#C4243B', '#F2B8C2', '#E8C468']; return Array.from({ length: 14 }, (_, i) => { const w = 10 + Math.round(rnd(i + 6) * 10); return '<svg viewBox="0 0 24 24" width="' + w + '" height="' + w + '" style="position:absolute;top:' + Math.round(rnd(i + 2) * 85) + '%;left:' + Math.round(rnd(i + 4) * 92) + '%;animation:tw ' + (1.8 + rnd(i + 8) * 2).toFixed(1) + 's ease-in-out infinite;animation-delay:-' + (rnd(i + 10) * 3).toFixed(1) + 's"><path d="M12 21s-7.5-4.6-9.5-9.2C1 8.3 3.2 5 6.6 5c2 0 3.6 1.1 5.4 3 1.8-1.9 3.4-3 5.4-3 3.4 0 5.6 3.3 4.1 6.8C19.5 16.4 12 21 12 21z" fill="' + c[i % 3] + '"/></svg>'; }).join(''); }
@@ -228,7 +228,7 @@ function startFx() {
   const th = computeTheme(); fxStarted = true;
   if (!th || !th.fx) return;
   const fx = $('#fx'); let h = '';
-  if (th.fx === 'snow') h = snowHTML(60, 61, [4.5, 7.5], 7);
+  if (th.fx === 'snow') h = snowHTML(40, 61, [4.5, 7.5], 7);
   if (th.fx === 'flowers') { const c = ['#F2B8C2', '#FFFFFF', '#B9C8EC', '#F7D8E0', '#D7B4E8']; h = Array.from({ length: 16 }, (_, i) => { const w = 18 + Math.round(rnd(i + 101) * 20); return '<svg viewBox="0 0 40 40" width="' + w + '" height="' + w + '" style="position:absolute;left:-50px;top:' + Math.round(rnd(i + 111) * 70) + '%;--dx:' + (Math.round(window.innerWidth) + 100) + 'px;--dy:' + (Math.round(rnd(i + 131) * 260) - 60) + 'px;opacity:0;animation:drift ' + (5 + rnd(i + 141) * 3).toFixed(1) + 's ease-in-out ' + (rnd(i + 151) * 2.5).toFixed(1) + 's forwards"><g fill="' + c[i % 5] + '"><ellipse cx="20" cy="9" rx="6" ry="9"/><ellipse cx="20" cy="31" rx="6" ry="9"/><ellipse cx="9" cy="20" rx="9" ry="6"/><ellipse cx="31" cy="20" rx="9" ry="6"/></g><circle cx="20" cy="20" r="5" fill="#F3C64B"/></svg>'; }).join(''); }
   if (th.fx === 'balloons') { const c = ['#C4243B', '#F2B8C2', '#E8C468', '#B9C8EC', '#9CC5A1', '#D7B4E8']; h = Array.from({ length: 8 }, (_, i) => { const w = 46 + Math.round(rnd(i + 21) * 22); return '<button class="balloon" data-pop="1" aria-label="Ballon platzen lassen" style="left:' + Math.round(4 + rnd(i + 31) * 78) + '%;animation:rise ' + (6 + rnd(i + 41) * 3).toFixed(1) + 's ease-in ' + (rnd(i + 51) * 1.8).toFixed(1) + 's forwards"><svg viewBox="0 0 60 110" width="' + w + '" height="' + Math.round(w * 110 / 60) + '" aria-hidden="true"><path d="M30 72c-4 14 6 22 0 38" fill="none" stroke="#9A8F87" stroke-width="1.2"/><ellipse cx="30" cy="34" rx="26" ry="32" fill="' + c[i % 6] + '"/><path d="M26 66h8l-4 6z" fill="' + c[i % 6] + '"/><ellipse cx="21" cy="22" rx="6" ry="10" fill="#fff" opacity=".35"/></svg></button>'; }).join(''); }
   if (th.fx === 'lights') {
@@ -306,8 +306,8 @@ function viewAdvent(th) {
   const lit = th.lit || 0, door = th.door, open = S.ui.doorOpen;
   let h = '<div class="adventrow"><div class="candles" aria-label="' + lit + ' von 4 Adventskerzen brennen">' +
     [1, 2, 3, 4].map(n => '<div class="candle"><img src="' + A(n <= lit ? 'kerze-an.jpg' : 'kerze-aus.jpg') + '" alt="" class="' + (n <= lit ? 'lit' : '') + '"><span class="num">' + n + '.</span></div>').join('') + '</div>' +
-    keepHTML('door', '<button class="door" data-a="door" aria-label="Türchen ' + door + ' öffnen oder schließen"><span class="box"><img src="' + A('tuer-innen.jpg') + '" alt=""><img class="front" src="' + A('tuer' + ((door - 1) % 3 + 1) + '.jpg') + '" alt=""><span class="snow">' + particlesHTML('snow', 12) + '</span></span><span class="dnum">' + door + '</span></button>') + '</div>';
-  h += '<div class="poem' + (open ? '' : ' hide') + '"><div style="display:flex;justify-content:space-between;gap:8px"><span class="kicker" style="color:#B01F34">Türchen ' + door + '</span><span style="font-size:11px;color:#9A8F87">verschwindet nach 3 Minuten</span></div><div class="txt">' + esc(L.POEMS[door - 1]) + '</div></div>';
+    keepHTML('door', '<button class="door" data-a="door" aria-label="Türchen ' + door + ' öffnen oder schließen"><span class="box"><img src="' + A('tuer-innen.jpg') + '" alt=""><img class="front" src="' + A('tuer' + ((door - 1) % 3 + 1) + '.jpg') + '" alt=""><span class="snow">' + particlesHTML('snow', 8) + '</span></span><span class="dnum">' + door + '</span></button>') + '</div>';
+  // Das Gedicht erscheint in einem Buch, das sich über der Seite öffnet (openBook)
   return h;
 }
 
@@ -833,6 +833,32 @@ function viewTrain() {
   return h + '<button class="btn" data-a="trainFinish">Training beenden und speichern</button>';
 }
 
+// ---------------------------------------------------------------- Gedicht-Buch
+function openBook(nr, onClosed) {
+  const lines = (L.POEMS[nr - 1] || '').split('\n'), half = Math.ceil(lines.length / 2);
+  const P = Math.min(Math.floor((window.innerWidth - 28) / 2), 230), Hh = Math.round(P * 1.42);
+  const ln = (arr, d0) => arr.map((t, i) => '<span class="ink" style="animation-delay:' + (d0 + i * 0.9).toFixed(2) + 's">' + esc(t) + '</span>').join('');
+  const ov = document.createElement('div'); ov.className = 'bookov';
+  ov.innerHTML = '<div class="bk-stage"><div class="bk" style="--P:' + P + 'px;--H:' + Hh + 'px">' +
+    '<div class="pg pr"><div class="pgtxt">' + ln(lines.slice(half), 2.3 + half * 0.9) + '<span class="ink orn" style="animation-delay:' + (2.5 + lines.length * 0.9).toFixed(2) + 's">❦</span></div></div>' +
+    '<div class="cover"><div class="cf"></div><div class="cb"><div class="pgtxt"><span class="ink ttl" style="animation-delay:1.7s">Türchen ' + nr + '</span>' + ln(lines.slice(0, half), 2.3) + '</div></div></div>' +
+    '</div></div><div class="bk-hint">Zum Schließen tippen</div>';
+  document.body.appendChild(ov);
+  const stage = ov.querySelector('.bk-stage'), bk = ov.querySelector('.bk'), door = document.querySelector('.door .box');
+  const from = () => { if (!door) return 'translate(0,40vh) scale(.2)'; const r = door.getBoundingClientRect(), cx = window.innerWidth / 2, cy = window.innerHeight / 2; return 'translate(' + (r.left + r.width / 2 - cx ) + 'px,' + (r.top + r.height / 2 - cy) + 'px) scale(' + (r.width / P).toFixed(3) + ')'; };
+  stage.style.transform = from(); stage.style.opacity = '0';
+  void stage.offsetWidth;
+  requestAnimationFrame(() => { ov.classList.add('show'); stage.style.transform = ''; stage.style.opacity = '1'; });
+  const tOpen = setTimeout(() => bk.classList.add('open'), 800);
+  let closing = false;
+  ov.addEventListener('click', () => {
+    if (closing) return; closing = true; clearTimeout(tOpen);
+    bk.classList.remove('open'); ov.classList.add('closing');
+    setTimeout(() => { ov.classList.remove('show'); stage.style.transform = from(); stage.style.opacity = '0'; }, 850);
+    setTimeout(() => { ov.remove(); if (onClosed) onClosed(); }, 1550);
+  });
+}
+
 // ---------------------------------------------------------------- Tagebuch
 function viewDiary() {
   const t = tISO(), todayE = S.d.diary.find(e => e.id === t), past = S.d.diary.filter(e => e.id !== t).sort((a, b) => a.id < b.id ? 1 : -1);
@@ -910,10 +936,11 @@ const ACT = {
   logout() { if (confirm('Wirklich abmelden?')) store.logout().then(() => location.reload()); },
   door() {
     // Ohne komplettes Neuzeichnen: nur Klassen umschalten, damit die Animation flüssig läuft
-    clearTimeout(ACT._doorT);
-    const flip = (o) => { S.ui.doorOpen = o; const d = document.querySelector('.door'), p = document.querySelector('.poem'); if (d) d.classList.toggle('open', o); if (p) p.classList.toggle('hide', !o); };
-    if (S.ui.doorOpen) return flip(false);
-    flip(true); ACT._doorT = setTimeout(() => flip(false), 180000);
+    if (document.querySelector('.bookov')) return;
+    const flip = (o) => { S.ui.doorOpen = o; const d = document.querySelector('.door'); if (d) d.classList.toggle('open', o); };
+    flip(true);
+    const th = computeTheme(); if (!th || !th.door) return;
+    setTimeout(() => openBook(th.door, () => flip(false)), 650);
   },
   react(v, el) { store.update('messages', el.dataset.id, { reaction: v }); },
   msgOpen() { set('msgOpen', true); setTimeout(() => { const t = document.querySelector('[data-keep="msg"]'); if (t) t.focus(); }, 50); },
