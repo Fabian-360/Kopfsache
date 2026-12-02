@@ -124,6 +124,8 @@ function placeKept(root) {
     if (!c.node) { const t = document.createElement('template'); t.innerHTML = c.html.trim(); c.node = t.content.firstElementChild; }
     ph.replaceWith(c.node);
     if (k === 'door') { c.node.classList.toggle('open', !!S.ui.doorOpen); }
+    if (k === 'roul') { const b = c.node; if (b.__b == null) requestAnimationFrame(() => { const sz = b.clientWidth, a = (35 - 90) * Math.PI / 180, r = 188 * sz / 490; b.querySelector('.rball').style.transform = 'translate(' + (sz / 2 + r * Math.cos(a)).toFixed(1) + 'px,' + (sz / 2 + r * Math.sin(a)).toFixed(1) + 'px)'; b.__b = 35; }); }
+    if (k === 'drum') { const cv = c.node.querySelector('canvas'); if (cv && !cv.__drum) requestAnimationFrame(() => initDrum(cv)); }
     if (k === 'frame') { const im = c.node.querySelectorAll('img.sl'); im.forEach((x, i) => x.classList.toggle('on', i === S.slide % im.length)); }
   });
 }
@@ -391,6 +393,134 @@ function guessAisle(title) {
 }
 const shopKey = (title) => (title || '').toLowerCase().replace(/^[\d.,\s]*(g|kg|ml|l|stk|stück|pck|packung|bund|dose|el|tl|prise)?\.?\s+/i, '').trim();
 
+
+// ---------------------------------------------------------------- Date-Lostrommel
+const DCOL = { draussen: '#C4243B', drinnen: '#3C5577', kreativ: '#4E7A4F', jahreszeit: '#7A4E8C', zuhause: '#E2B53A' };
+function initDrum(cv) {
+  if (cv.__drum) return cv.__drum;
+  const ids = (cv.dataset.ids || '').split(',').filter(Boolean), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = Math.min(cv.parentNode.clientWidth || 320, 340), H = Math.round(W * 0.98);
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+  const cx = W * 0.42, cy = H * 0.42, R = W * 0.36, n = ids.length;
+  const r = Math.max(7, Math.min(15, Math.sqrt(Math.PI * R * R * 0.34 / n)));
+  const balls = ids.map((id, i) => { const x = S.d.dates.find(d => d.id === id) || {}, a = i * 2.4, rr = (R - r) * Math.sqrt((i + .5) / n); return { id, col: DCOL[x.io] || DCOL.drinnen, free: !!x.free, x: cx + rr * Math.cos(a), y: cy + rr * Math.sin(a), vx: 0, vy: 0, rot: Math.random() * 6 }; });
+  const D = { cv, ctx, W, H, cx, cy, R, r, balls, th: 0, om: 0, run: false, out: null, raf: 0 };
+  // Ausgang unten, Rinne nach rechts unten
+  const ex = cx, ey = cy + R, chute = (t) => { const x0 = ex, y0 = ey + r, x1 = cx + R * 0.55, y1 = H - r - 6, x2 = W * 0.8, y2 = H - r - 6; return [(1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * x1 + t * t * x2, (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * y1 + t * t * y2]; };
+  function ball(b, x, y, rad, open) {
+    const g = ctx.createRadialGradient(x - rad * .35, y - rad * .4, rad * .15, x, y, rad);
+    g.addColorStop(0, '#fff'); g.addColorStop(.25, b.col); g.addColorStop(1, shade(b.col, -.35));
+    if (open) { const o = open * rad * 1.4; ctx.globalAlpha = 1 - open * .7;
+      [-1, 1].forEach(sd => { ctx.save(); ctx.translate(x + sd * o, y - open * rad * .3); ctx.rotate(sd * open * .9); ctx.beginPath(); ctx.arc(0, 0, rad, sd < 0 ? Math.PI / 2 : -Math.PI / 2, sd < 0 ? Math.PI * 1.5 : Math.PI / 2); ctx.closePath(); ctx.fillStyle = g; ctx.fill(); ctx.restore(); });
+      ctx.globalAlpha = 1; return; }
+    ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.fillStyle = g; ctx.fill();
+    if (b.free) { ctx.save(); ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.clip(); ctx.translate(x, y); ctx.rotate(b.rot); ctx.fillStyle = '#1E1A18'; ctx.fillRect(-rad, -rad * .28, rad * 2, rad * .56); ctx.restore();
+      ctx.beginPath(); ctx.arc(x - rad * .35, y - rad * .4, rad * .28, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fill(); }
+  }
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    // Rinne
+    ctx.lineCap = 'round'; ctx.lineWidth = r * 2 + 8; ctx.strokeStyle = '#E9DFD0'; ctx.beginPath(); for (let t = 0; t <= 1.001; t += .05) { const p = chute(t); t ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); } ctx.stroke();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#C9A24A'; ctx.stroke();
+    // Ständer
+    ctx.fillStyle = '#B8923F'; ctx.fillRect(cx - 5, cy, 10, R + 4);
+    // Trommel-Hintergrund
+    const bg = ctx.createRadialGradient(cx, cy - R * .3, R * .1, cx, cy, R); bg.addColorStop(0, '#FFFDF8'); bg.addColorStop(1, '#EFE6D8');
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fillStyle = bg; ctx.fill();
+    balls.forEach(b => { if (b !== D.out) ball(b, b.x, b.y, r); });
+    // Gitter: Speichen + Ringe, drehend
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.clip(); ctx.strokeStyle = 'rgba(160,120,50,.55)'; ctx.lineWidth = 1.6;
+    for (let k = 0; k < 8; k++) { const a = D.th + k * Math.PI / 4; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + R * Math.cos(a), cy + R * Math.sin(a)); ctx.stroke(); }
+    [.4, .72].forEach(f => { ctx.beginPath(); ctx.arc(cx, cy, R * f, 0, 7); ctx.stroke(); });
+    ctx.restore();
+    // Glanz + goldener Rand
+    ctx.beginPath(); ctx.arc(cx, cy, R, Math.PI * 1.1, Math.PI * 1.45); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 4; ctx.stroke();
+    const rim = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R); rim.addColorStop(0, '#F3D98A'); rim.addColorStop(.5, '#B8923F'); rim.addColorStop(1, '#E8C468');
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.strokeStyle = rim; ctx.lineWidth = 7; ctx.stroke();
+    // Achse
+    ctx.beginPath(); ctx.arc(cx, cy, 9, 0, 7); ctx.fillStyle = rim; ctx.fill();
+    if (D.out) { const o = D.out; ball(o, o.x, o.y, r * (o.grow || 1), o.open || 0); }
+  }
+  function phys(swirl) {
+    const g = 0.35;
+    balls.forEach(b => {
+      if (b === D.out) return;
+      b.vy += g; if (swirl) { b.vx += (Math.random() - .5) * swirl; b.vy += (Math.random() - .5) * swirl; }
+      b.x += b.vx; b.y += b.vy; b.vx *= .985; b.vy *= .985; b.rot += b.vx * .05;
+      const dx = b.x - cx, dy = b.y - cy, d = Math.hypot(dx, dy), lim = R - r - 4;
+      if (d > lim) { const nx = dx / d, ny = dy / d; b.x = cx + nx * lim; b.y = cy + ny * lim; const vn = b.vx * nx + b.vy * ny; if (vn > 0) { b.vx -= 1.5 * vn * nx; b.vy -= 1.5 * vn * ny; }
+        // Mitnahme durch die drehende Trommel (tangential)
+        const tv = D.om * R; b.vx += (-ny * tv - b.vx) * .25 * (swirl ? 1 : .2); b.vy += (nx * tv - b.vy) * .25 * (swirl ? 1 : .2); }
+    });
+    for (let i = 0; i < balls.length; i++) for (let j = i + 1; j < balls.length; j++) {
+      const a = balls[i], b = balls[j]; if (a === D.out || b === D.out) continue;
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .01, m = 2 * r - d;
+      if (m > 0) { const nx = dx / d, ny = dy / d; a.x -= nx * m / 2; a.y -= ny * m / 2; b.x += nx * m / 2; b.y += ny * m / 2; const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (rv < 0) { const k = -rv * .9; a.vx -= k * nx / 2; a.vy -= k * ny / 2; b.vx += k * nx / 2; b.vy += k * ny / 2; } }
+    }
+  }
+  for (let k = 0; k < 220; k++) phys(0);
+  balls.forEach(b => { b.vx = 0; b.vy = 0; });
+  draw();
+  D.spin = (pickId, done) => {
+    if (D.run) return; D.run = true; D.out = null;
+    const t0 = performance.now(), T = 2600, sel = balls.find(b => b.id === pickId);
+    const step = (now) => {
+      const t = now - t0;
+      if (t < T) { const e = t / T; D.om = 0.11 * Math.sin(Math.PI * Math.min(1, e * 1.15)); D.th += D.om; phys(1.2 * Math.sin(Math.PI * e)); draw(); D.raf = requestAnimationFrame(step); return; }
+      D.om = 0;
+      if (!D.out) { D.out = sel; sel.sx = sel.x; sel.sy = sel.y; sel.t1 = now; }
+      const u = (now - sel.t1) / 1000;
+      if (u < 0.35) { const k = u / .35; sel.x = sel.sx + (ex - sel.sx) * k; sel.y = sel.sy + (ey - sel.sy) * k * k; }
+      else if (u < 1.25) { const k = (u - .35) / .9, e2 = 1 - (1 - k) * (1 - k), p = chute(e2); sel.x = p[0]; sel.y = p[1]; sel.rot += .25; }
+      else if (u < 1.55) { sel.grow = 1 + (u - 1.25) / .3 * .5; }
+      else if (u < 2.1) { sel.open = Math.min(1, (u - 1.55) / .55); }
+      else { draw(); D.run = false; return done && done(); }
+      for (let k = 0; k < 2; k++) phys(0);
+      draw(); D.raf = requestAnimationFrame(step);
+    };
+    D.raf = requestAnimationFrame(step);
+  };
+  D.reset = () => { D.out = null; balls.forEach(b => { b.grow = 1; b.open = 0; }); };
+  cv.__drum = D; return D;
+}
+function shade(hex, p) { const n = parseInt(hex.slice(1), 16), f = (c) => Math.max(0, Math.min(255, Math.round(c + c * p))); return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')'; }
+
+
+// ---------------------------------------------------------------- Date-Roulette
+// Kessel (Foto) bleibt stehen, das Rad dreht sich, die Kugel läuft gegenläufig und fällt in ein Fach.
+const R_POCKETS = 37;
+function spinRoulette() {
+  const box = document.querySelector('.roul'); if (!box || box.__run) return;
+  const pool = S.d.dates.filter(x => !x.done && dateMatch(x)); if (!pool.length) return;
+  const pick = pool[Math.floor(Math.random() * pool.length)], col = DCOL[pick.io] || DCOL.drinnen;
+  const rad = box.querySelector('.rad'), ball = box.querySelector('.rball'), glow = box.querySelector('.glow');
+  const size = box.clientWidth, k = size / 490; // Maße beziehen sich auf das Originalbild (Ausschnitt 490 px um die Radmitte)
+  const rTrack = 188 * k, rPocket = 124 * k, c0 = size / 2;
+  box.__run = true; glow.classList.remove('on');
+  if (S.ui.dateIdea) { S.ui.dateIdea = null; const dc = document.querySelector('.datecard'); if (dc) dc.remove(); }
+  const T = 5200, td = 3900, w0 = box.__w || 0, W = w0 + 360 * 3 + Math.random() * 360;
+  const pk = Math.floor(Math.random() * R_POCKETS), phi = pk * 360 / R_POCKETS; // Winkel des Fachs relativ zum Rad (0 = oben)
+  const ew = (t) => 1 - Math.pow(1 - Math.min(1, t / T), 3), wAt = (t) => w0 + (W - w0) * ew(t);
+  const b0 = box.__b == null ? 90 : box.__b, bTarget = wAt(td) + phi - 360 * 6; // gegen den Uhrzeigersinn, landet genau im Fach
+  const eb = (u) => 1 - Math.pow(1 - u, 2.2);
+  glow.style.background = 'conic-gradient(from ' + (phi - 360 / R_POCKETS / 2) + 'deg, ' + col + ' 0deg ' + (360 / R_POCKETS) + 'deg, transparent ' + (360 / R_POCKETS) + 'deg)';
+  const place = (ang, r) => { const a = (ang - 90) * Math.PI / 180; ball.style.transform = 'translate(' + (c0 + r * Math.cos(a)).toFixed(1) + 'px,' + (c0 + r * Math.sin(a)).toFixed(1) + 'px)'; };
+  const t0 = performance.now();
+  const step = (now) => {
+    const t = now - t0, w = wAt(t); rad.style.transform = 'rotate(' + w.toFixed(2) + 'deg)';
+    let ba, br;
+    if (t < td) { const u = t / td; ba = b0 + (bTarget - b0) * eb(u); const drop = Math.max(0, (u - 0.72) / 0.28); br = rTrack - (rTrack - rPocket) * drop + Math.abs(Math.sin(drop * Math.PI * 3)) * 7 * k * (1 - drop); }
+    else { ba = w + phi; br = rPocket; }
+    place(ba, br); box.__b = ba;
+    if (t < T) return requestAnimationFrame(step);
+    box.__w = W % 360; box.__b = (W + phi) % 360; rad.style.transform = 'rotate(' + box.__w + 'deg)'; place(box.__b, rPocket);
+    glow.classList.add('on'); box.__run = false;
+    setTimeout(() => { set('dateIdea', pick.id); setTimeout(() => { const c = document.querySelector('.datecard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 80); }, 500);
+  };
+  requestAnimationFrame(step);
+}
+
 // ---------------------------------------------------------------- Date-Glücksrad
 const WHEEL_COL = ['#C4243B', '#F2B8C2', '#2A2422', '#E2B53A', '#2E5E45', '#E8687A', '#3C5577', '#FBF7F1'];
 function wheelSVG(ds) {
@@ -439,10 +569,11 @@ function viewCook() {
     : '<div class="empty">Noch keine Rezepte. Legt euer erstes an!</div>';
   return h + '<button class="btn-add" data-a="editRecipe">+ Rezept</button>';
 }
-const D_FILTERS = [['draussen', 'Draußen'], ['drinnen', 'Drinnen'], ['zuhause', 'Zuhause'], ['free', 'Kostenlos'], ['spontan', 'Ohne Buchen'], ['saison', 'Passt gerade']];
+const DCATS = [['draussen', 'Draußen'], ['drinnen', 'Drinnen'], ['kreativ', 'Kreativ'], ['jahreszeit', 'Jahreszeit'], ['zuhause', 'Zuhause']];
+const D_FILTERS = DCATS.concat([['free', 'Kostenlos'], ['spontan', 'Ohne Buchen'], ['saison', 'Passt gerade']]);
 const seasonNow = () => { const m = today().getMonth() + 1; return m === 12 || m <= 2 ? 'winter' : m <= 5 ? 'fruehling' : m <= 8 ? 'sommer' : 'herbst'; };
 function dateMatch(x) {
-  const f = S.ui.dFilter || {}, io = ['draussen', 'drinnen', 'zuhause'].filter(k => f[k]);
+  const f = S.ui.dFilter || {}, io = DCATS.map(c => c[0]).filter(k => f[k]);
   if (io.length && !io.includes(x.io || 'drinnen')) return false;
   if (f.free && !x.free) return false;
   if (f.spontan && x.book) return false;
@@ -455,21 +586,21 @@ function wheelIdeas() {
   if (!S.ui.wheelIds || ids.length < Math.min(12, pool.length)) { const sh = pool.slice().sort(() => Math.random() - 0.5); ids = sh.slice(0, 12).map(x => x.id); S.ui.wheelIds = ids; }
   return ids.map(id => pool.find(x => x.id === id)).filter(Boolean);
 }
-const dTags = (x) => [x.io === 'draussen' ? 'draußen' : x.io === 'zuhause' ? 'zuhause' : 'drinnen', x.free ? 'kostenlos' : '', x.book ? 'vorher buchen' : '', { winter: 'Winter', fruehling: 'Frühling', sommer: 'Sommer' }[x.season] || ''].filter(Boolean).join(' · ');
+const dTags = (x) => [(DCATS.find(c => c[0] === (x.io || 'drinnen')) || DCATS[1])[1], x.free ? 'kostenlos' : '', x.book ? 'vorher buchen' : '', { winter: 'Winter', fruehling: 'Frühling', sommer: 'Sommer' }[x.season] || ''].filter(Boolean).join(' · ');
 function viewDates() {
   const ds = S.d.dates, pick = ds.find(x => x.id === S.ui.dateIdea), f = S.ui.dFilter || {};
   let h = '<div class="h1">Date-Ideen</div>';
   if (!S.settings.seedD) h += '<div class="card" style="background:var(--acc-soft);border-color:var(--acc)"><div style="font-size:16px;font-weight:800">Startpaket: 56 Date-Ideen in Hamburg</div><div class="small" style="margin:4px 0 10px">Draußen, drinnen, zuhause und je nach Jahreszeit – danach ganz normal bearbeitbar.</div><button class="btn small" data-a="seedDates">Ideen laden</button></div>';
   if (ds.length) {
-    const wds = wheelIdeas(), cnt = ds.filter(x => !x.done && dateMatch(x)).length;
-    h += '<div class="card" style="padding:16px"><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">' + D_FILTERS.map(d => '<button class="chip' + (f[d[0]] ? ' on' : '') + '" data-a="dFilter" data-v="' + d[0] + '">' + d[1] + '</button>').join('') + '</div>';
-    if (wds.length >= 2) h += '<div class="wheelwrap"><div class="wptr"></div><div id="wheel" style="transform:rotate(' + (S.ui.wheelRot || 0) + 'deg)">' + wheelSVG(wds) + '</div></div><button class="btn" style="margin-top:14px" data-a="spinWheel">Rad drehen</button>' +
-      '<div class="row small muted" style="justify-content:space-between;margin-top:8px"><span>' + wds.length + ' von ' + cnt + ' passenden Ideen im Rad</span>' + (cnt > wds.length ? '<button class="chip" data-a="wheelShuffle">Neu mischen</button>' : '') + '</div>';
+    const wds = S.d.dates.filter(x => !x.done && dateMatch(x));
+    const dot = (k) => DCOL[k] ? '<i class="cdot" style="background:' + DCOL[k] + '"></i>' : k === 'free' ? '<i class="cdot free"></i>' : '';
+    h += '<div class="card" style="padding:16px"><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px">' + D_FILTERS.map(d => '<button class="chip' + (f[d[0]] ? ' on' : '') + '" data-a="dFilter" data-v="' + d[0] + '">' + dot(d[0]) + d[1] + '</button>').join('') + '</div>';
+    if (wds.length >= 2) h += keepHTML('roul', '<div class="roul"><img class="kessel" src="' + A('roulette-kessel.jpg') + '" alt=""><div class="rad"><img src="' + A('roulette-rad.jpg') + '" alt=""><span class="glow"></span></div><span class="rball"></span></div>') + '<button class="btn" style="margin-top:12px" data-a="spinRoulette">Drehen</button><div class="small muted" style="text-align:center;margin-top:8px">' + wds.length + ' passende Ideen · Grafik: Freepik</div>';
     else if (wds.length === 1) h += '<div class="small muted">Nur eine Idee passt zu den Filtern: <b>' + esc(wds[0].title) + '</b></div>';
     else h += '<div class="small muted">Keine Idee passt zu diesen Filtern.</div>';
     h += '</div>';
   }
-  if (pick) h += '<div style="background:var(--acc-soft);border:2px solid var(--acc);border-radius:18px;padding:16px"><div class="kicker" style="color:var(--ink)">Wie wär\'s mit</div><div style="font-size:22px;font-weight:800;margin-top:4px">' + esc(pick.title) + '</div><div style="font-size:14px;margin-top:2px">' + esc(pick.desc || '') + '</div><div class="small muted" style="margin-top:4px">' + esc(dTags(pick)) + '</div><button class="btn small" style="margin-top:12px" data-a="dateDone" data-id="' + pick.id + '">Haben wir gemacht ✓</button></div>';
+  if (pick) h += '<div class="datecard" style="border-color:' + (DCOL[pick.io] || DCOL.drinnen) + '"><div class="kicker" style="color:var(--ink)">Wie wär\'s mit</div><div style="font-size:22px;font-weight:800;margin-top:4px">' + esc(pick.title) + '</div><div style="font-size:14px;margin-top:2px">' + esc(pick.desc || '') + '</div><div class="small muted" style="margin-top:4px">' + esc(dTags(pick)) + '</div><button class="btn small" style="margin-top:12px" data-a="dateDone" data-id="' + pick.id + '">Haben wir gemacht ✓</button></div>';
   if (ds.length) {
     const open = S.ui.dList;
     h += '<button class="chip" data-a="dList">' + (open ? 'Liste ausblenden' : 'Alle Ideen anzeigen (' + ds.length + ')') + '</button>';
@@ -1096,6 +1227,15 @@ const ACT = {
       (f) => { if (!f.cat) return false; store.update('shop', id, { cat: f.cat }); const m = Object.assign({}, S.settings.shopCats || {}); m[shopKey(x.title)] = f.cat; store.setDoc('settings', { shopCats: m }); },
       () => store.remove('shop', id));
   },
+  spinRoulette() { spinRoulette(); },
+  spinDrum() {
+    const cv = document.querySelector('canvas.drum'); if (!cv) return; const D = initDrum(cv); if (D.run) return;
+    const ids = D.balls.map(b => b.id); if (D.out) { const o = D.out; D.balls.splice(D.balls.indexOf(o), 1); D.reset(); }
+    const pool = D.balls.map(b => b.id); if (!pool.length) return;
+    let id = pool[Math.floor(Math.random() * pool.length)];
+    if (S.ui.dateIdea) set('dateIdea', null);
+    D.spin(id, () => { set('dateIdea', id); setTimeout(() => { const c = document.querySelector('.datecard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 80); });
+  },
   spinWheel() {
     const wds = wheelIdeas(), n = wds.length; if (n < 2 || S.ui.spinning) return;
     const i = Math.floor(Math.random() * n), seg = 360 / n;
@@ -1137,7 +1277,7 @@ const ACT = {
     const x = id ? S.d.dates.find(t => t.id === id) : null;
     const ck = (n, l, on) => '<label class="row" style="gap:10px;font-size:15px;font-weight:600"><input type="checkbox" name="' + n + '" style="width:22px;height:22px;accent-color:var(--acc)"' + (on ? ' checked' : '') + '> ' + l + '</label>';
     openSheet(x ? 'Date-Idee' : 'Neue Date-Idee', fText('title', 'Idee', x && x.title, 'Picknick im Park', 'required') + fText('desc', 'Details', x && x.desc, 'Decke, Snacks, Musik') +
-      '<div class="row" style="gap:10px"><div style="flex:1">' + fSel('io', 'Wo?', x ? x.io || 'drinnen' : 'draussen', [['draussen', 'Draußen'], ['drinnen', 'Drinnen'], ['zuhause', 'Zuhause']]) + '</div><div style="flex:1">' + fSel('season', 'Jahreszeit', x ? x.season || '' : '', [['', 'Immer'], ['winter', 'Winter'], ['fruehling', 'Frühling'], ['sommer', 'Sommer']]) + '</div></div>' +
+      '<div class="row" style="gap:10px"><div style="flex:1">' + fSel('io', 'Wo?', x ? x.io || 'drinnen' : 'draussen', DCATS) + '</div><div style="flex:1">' + fSel('season', 'Jahreszeit', x ? x.season || '' : '', [['', 'Immer'], ['winter', 'Winter'], ['fruehling', 'Frühling'], ['sommer', 'Sommer']]) + '</div></div>' +
       ck('free', 'Kostenlos', x && x.free) + ck('book', 'Vorher buchen', x && x.book) + (x && x.done ? ck('done', 'Schon gemacht', true) : ''),
       (f) => { const d = { title: f.title.trim(), desc: f.desc.trim(), io: f.io, season: f.season, free: !!f.free, book: !!f.book }; if (x && x.done) d.done = !!f.done; S.ui.wheelIds = null; return x ? store.update('dates', x.id, d) : store.add('dates', d); }, x ? () => store.remove('dates', x.id) : null);
   },

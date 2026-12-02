@@ -1,5 +1,5 @@
 // Startpakete für Date-Ideen und Kochbuch (werden nur einmal auf Knopfdruck geladen)
-// io: draussen | drinnen | zuhause · free: kostenlos · book: vorher buchen · season: winter | fruehling | sommer | ''
+// io (Kategorie): draussen | drinnen | kreativ | jahreszeit | zuhause · free: kostenlos · book: vorher buchen · season: winter | fruehling | sommer | ''
 
 export const DATES = [
   // Draußen
@@ -12,9 +12,9 @@ export const DATES = [
   { title: 'Speicherstadt bei Nacht', desc: 'Wenn die Brücken und Speicher beleuchtet sind.', io: 'draussen', free: true },
   { title: 'Plaza der Elbphilharmonie', desc: 'Rundgang mit Blick über den Hafen – Plaza-Ticket kostet seit Oktober 2026 Eintritt.', io: 'draussen' },
   { title: 'Picknick im Park', desc: 'Stadtpark, Jenischpark oder Planten un Blomen.', io: 'draussen', free: true, season: 'sommer' },
-  { title: 'Wasserlichtkonzert', desc: 'Planten un Blomen, an Sommerabenden.', io: 'draussen', free: true, season: 'sommer' },
-  { title: 'Tretboot oder Kanu', desc: 'Auf der Alster und den Kanälen.', io: 'draussen', season: 'sommer' },
-  { title: 'Kirschblüte im Alten Land', desc: 'Mit dem Fahrrad durch die Obsthöfe, Kuchen beim Hofcafé.', io: 'draussen', season: 'fruehling' },
+  { title: 'Wasserlichtkonzert', desc: 'Planten un Blomen, an Sommerabenden.', io: 'jahreszeit', free: true, season: 'sommer' },
+  { title: 'Tretboot oder Kanu', desc: 'Auf der Alster und den Kanälen.', io: 'jahreszeit', season: 'sommer' },
+  { title: 'Kirschblüte im Alten Land', desc: 'Mit dem Fahrrad durch die Obsthöfe, Kuchen beim Hofcafé.', io: 'jahreszeit', season: 'fruehling' },
   { title: 'Boberger Dünen', desc: 'Sandlandschaft mitten in Hamburg – Spaziergang mit Picknick.', io: 'draussen', free: true },
   { title: 'Flohmarkt-Bummel', desc: 'Zum Beispiel samstags auf der Flohschanze.', io: 'draussen' },
   { title: 'Altonaer Balkon', desc: 'Zum Sonnenuntergang mit Blick auf Hafen und Elbe.', io: 'draussen', free: true },
@@ -25,7 +25,7 @@ export const DATES = [
   { title: 'Michel-Turm', desc: 'Hoch auf den Turm von St. Michaelis und über die Stadt schauen.', io: 'draussen' },
   { title: 'Tagesausflug an die Ostsee', desc: 'Zum Beispiel Travemünde – Strand, Fischbrötchen, Promenade.', io: 'draussen' },
   { title: 'Tagesausflug nach Lübeck', desc: 'Altstadt, Holstentor und Marzipan.', io: 'draussen' },
-  { title: 'Fotospaziergang mit Aufgabe', desc: 'Zum Beispiel „10 Dinge in Rot“ – danach Bilder vergleichen.', io: 'draussen', free: true },
+  { title: 'Fotospaziergang mit Aufgabe', desc: 'Zum Beispiel „10 Dinge in Rot“ – danach Bilder vergleichen.', io: 'kreativ', free: true },
   // Drinnen
   { title: 'Miniatur Wunderland', desc: 'Tickets vorher online buchen.', io: 'drinnen', book: true },
   { title: 'Planetarium', desc: 'Eine Show unter der Kuppel im Stadtpark.', io: 'drinnen', book: true },
@@ -33,7 +33,7 @@ export const DATES = [
   { title: 'Dialog im Dunkeln', desc: 'Geführte Tour in völliger Dunkelheit, Speicherstadt.', io: 'drinnen', book: true },
   { title: 'Kunsthalle oder Deichtorhallen', desc: 'Aktuelle Ausstellung anschauen, danach Kaffee.', io: 'drinnen' },
   { title: 'Bouldern', desc: 'Zusammen an die Wand – Schuhe kann man leihen.', io: 'drinnen' },
-  { title: 'Keramik bemalen', desc: 'Tasse oder Teller füreinander gestalten.', io: 'drinnen' },
+  { title: 'Keramik bemalen', desc: 'Tasse oder Teller füreinander gestalten.', io: 'kreativ' },
   { title: 'Kochkurs', desc: 'Zusammen etwas Neues lernen und direkt essen.', io: 'drinnen', book: true },
   { title: 'Escape Room', desc: 'Als Team rausfinden – vorher buchen.', io: 'drinnen', book: true },
   { title: 'Kino im Original', desc: 'Zum Beispiel im Abaton.', io: 'drinnen' },
@@ -50,15 +50,15 @@ export const DATES = [
   { title: 'Kleines Konzert im Club', desc: 'Eine Band, die ihr noch nicht kennt.', io: 'drinnen', book: true },
   { title: 'Museum', desc: 'Museum für Kunst und Gewerbe oder Internationales Maritimes Museum.', io: 'drinnen' },
   { title: 'Brunch', desc: 'In Ottensen oder in der Schanze.', io: 'drinnen' },
-  { title: 'Paint & Wine', desc: 'Malabend mit Wein – vorher buchen.', io: 'drinnen', book: true },
-  { title: 'Töpfer-Session', desc: 'An der Drehscheibe – vorher buchen.', io: 'drinnen', book: true },
-  { title: 'Galerien-Rundgang', desc: 'Ein paar Galerien abklappern, meist kostenlos.', io: 'drinnen', free: true },
-  { title: 'Bucerius Kunst Forum', desc: 'Aktuelle Ausstellung am Rathausmarkt.', io: 'drinnen' },
+  { title: 'Paint & Wine', desc: 'Malabend mit Wein – vorher buchen.', io: 'kreativ', book: true },
+  { title: 'Töpfer-Session', desc: 'An der Drehscheibe – vorher buchen.', io: 'kreativ', book: true },
+  { title: 'Galerien-Rundgang', desc: 'Ein paar Galerien abklappern, meist kostenlos.', io: 'kreativ', free: true },
+  { title: 'Bucerius Kunst Forum', desc: 'Aktuelle Ausstellung am Rathausmarkt.', io: 'kreativ' },
   // Jahreszeit
-  { title: 'Weihnachtsmarkt-Runde', desc: 'Zwei, drei Märkte, Glühwein, gebrannte Mandeln.', io: 'draussen', season: 'winter' },
-  { title: 'Hamburger Dom', desc: 'Winterdom oder Frühlingsdom auf dem Heiligengeistfeld.', io: 'draussen' },
-  { title: 'Schlittschuhlaufen', desc: 'Eisbahn in Planten un Blomen, im Winter.', io: 'draussen', season: 'winter' },
-  { title: 'Kerzen ziehen', desc: 'In einer Kerzenwerkstatt, in der Adventszeit.', io: 'drinnen', season: 'winter' },
+  { title: 'Weihnachtsmarkt-Runde', desc: 'Zwei, drei Märkte, Glühwein, gebrannte Mandeln.', io: 'jahreszeit', season: 'winter' },
+  { title: 'Hamburger Dom', desc: 'Winterdom oder Frühlingsdom auf dem Heiligengeistfeld.', io: 'jahreszeit' },
+  { title: 'Schlittschuhlaufen', desc: 'Eisbahn in Planten un Blomen, im Winter.', io: 'jahreszeit', season: 'winter' },
+  { title: 'Kerzen ziehen', desc: 'In einer Kerzenwerkstatt, in der Adventszeit.', io: 'kreativ', season: 'winter' },
   // Zuhause
   { title: 'Kochen nach Zufallsgericht', desc: 'Tandem entscheidet, was es gibt.', io: 'zuhause', free: true },
   { title: 'Spieleabend', desc: 'Brettspiele, Snacks, Handys weg.', io: 'zuhause', free: true }
