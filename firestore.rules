@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Mitglied = eine der beiden UIDs in households/tandem.members
+    function isMember() {
+      return request.auth != null &&
+        request.auth.uid in get(/databases/$(database)/documents/households/tandem).data.members;
+    }
+    // Wer bin ich in Tandem? ('f' = Fabian, 'p' = Lena)
+    function myWho() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.who;
+    }
+    match /households/tandem {
+      allow read: if isMember();
+      allow write: if false; // Mitglieder nur in der Firebase-Konsole pflegen
+    }
+    // Gemeinsame Daten: beide lesen und schreiben – außer Trainingspläne und Übungsfotos
+    match /households/tandem/{coll}/{doc} {
+      allow read: if isMember();
+      allow write: if isMember() && coll != 'plans' && coll != 'exphotos';
+    }
+    // Trainingsplan: beide dürfen lesen, ändern darf nur der Besitzer
+    match /households/tandem/plans/{owner} {
+      allow write: if isMember() && myWho() == owner;
+    }
+    match /households/tandem/exphotos/{id} {
+      allow create: if isMember() && request.resource.data.owner == myWho();
+      allow update, delete: if isMember() && resource.data.owner == myWho();
+    }
+    // Private Daten (Tagebuch, Notizen, Wunschliste, private Ausgaben): nur der Besitzer
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /users/{uid}/{rest=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
