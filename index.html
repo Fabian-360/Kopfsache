@@ -299,6 +299,21 @@ body.edopen{overflow:hidden}
 .czsel.ok,.czin.ok{border-color:var(--ok);background:var(--okbg)}
 .czsel.bad,.czin.bad{border-color:var(--bad);background:var(--badbg)}
 .czsel:disabled,.czin:disabled{opacity:1;-webkit-text-fill-color:var(--ink)}
+/* Metriken-Trainer */
+.trm{border-collapse:separate;border-spacing:6px;margin:0 0 16px;font-size:15px}
+.trm th{font-weight:700;color:var(--muted);text-align:center;padding:4px 6px;font-size:13px;line-height:1.25}
+.trm td{min-width:92px;text-align:center;font-size:24px;font-weight:800;border-radius:12px;padding:10px 8px;border:2px solid var(--line)}
+.trm td small{display:block;font-size:12px;color:var(--muted);font-weight:700}
+.trm td.okc{background:var(--okbg)}.trm td.badc{background:var(--badbg)}
+.trfields{display:flex;flex-wrap:wrap;gap:14px;margin:6px 0 12px}
+.trf{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px}
+.trf .czin{width:6.5em}
+.trhint{font-size:14px;margin:4px 0 12px}
+.trnote{margin-bottom:8px;font-weight:700}
+.trmerk{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 18px}
+.trmerk>div{background:var(--card);border-radius:var(--r);padding:14px 16px;border:2px solid var(--line);font-size:15px;line-height:1.45}
+.trnext{color:var(--acc)}
+@media (max-width:640px){.trmerk{grid-template-columns:1fr}}
 .czfix{font-size:14px;font-weight:800;color:var(--ok);margin-right:6px;white-space:nowrap}
 .czsrc{margin:22px 0 -8px;font-size:14px;color:var(--muted)}
 .linkbtn{background:none;border:0;color:var(--acc);font:inherit;font-weight:800;padding:0;text-decoration:underline}
@@ -596,7 +611,7 @@ button:focus:not(:focus-visible){outline:none}
 (function(){
 "use strict";
 const app = document.getElementById('app');
-const APP_VERSION = '54';
+const APP_VERSION = '55';
 const LS_P = 'kopfsache.progress.v1', LS_M = 'kopfsache.modules.v1';
 const NAME = 'Fabian';
 
@@ -643,6 +658,7 @@ function md(t, m){
     if (fm){ flushP(); closeL(); html += figHtml(m, fm[1]); continue; }
     const cm = l.match(/^\[\[cloze:([\w-]+)\]\]$/);
     if (cm){ flushP(); closeL(); html += clozeHtml(m, cm[1]); continue; }
+    if (/^\[\[trainer:[\w-]+\]\]$/.test(l)){ flushP(); closeL(); html += trCard(); continue; }
     if (l.startsWith('### ')){ flushP(); closeL(); html+='<h4>'+inline(l.slice(4))+'</h4>'; continue; }
     if (l.startsWith('## ')){ flushP(); closeL(); html+='<h3>'+inline(l.slice(3))+'</h3>'; continue; }
     if (/^[-•] /.test(l)){ flushP(); if(!list){ html+='<ul>'; list=true; } html+='<li'+(/^\s{2,}/.test(raw)?' class="sub"':'')+'>'+inline(l.slice(2))+'</li>'; continue; }
@@ -670,7 +686,7 @@ function applyEdits(mods){
     return Object.assign({}, m, { questions: qs });
   });
 }
-function normP(p){ p = p && typeof p==='object' ? p : {}; return { q:p.q||{}, lessons:p.lessons||{}, tests:Array.isArray(p.tests)?p.tests:[], days:p.days||{}, puzzles: p.puzzles && typeof p.puzzles==='object' ? p.puzzles : {}, pzLevel: p.pzLevel || 6, exams: p.exams && typeof p.exams==='object' ? p.exams : {}, lastBackup:+p.lastBackup||0, backupSnooze:+p.backupSnooze||0, edits: p.edits && typeof p.edits==='object' ? p.edits : {}, cw: normCw(p.cw), coins:+p.coins||0, run:+p.run||0, ct:+p.ct||0, game: normGame(p.game), ki: p.ki && typeof p.ki==='object' ? p.ki : {}, cz: p.cz && typeof p.cz==='object' ? p.cz : {} }; }
+function normP(p){ p = p && typeof p==='object' ? p : {}; return { q:p.q||{}, lessons:p.lessons||{}, tests:Array.isArray(p.tests)?p.tests:[], days:p.days||{}, puzzles: p.puzzles && typeof p.puzzles==='object' ? p.puzzles : {}, pzLevel: p.pzLevel || 6, exams: p.exams && typeof p.exams==='object' ? p.exams : {}, lastBackup:+p.lastBackup||0, backupSnooze:+p.backupSnooze||0, edits: p.edits && typeof p.edits==='object' ? p.edits : {}, cw: normCw(p.cw), coins:+p.coins||0, run:+p.run||0, ct:+p.ct||0, game: normGame(p.game), ki: p.ki && typeof p.ki==='object' ? p.ki : {}, cz: p.cz && typeof p.cz==='object' ? p.cz : {}, tr: p.tr && typeof p.tr==='object' ? p.tr : {} }; }
 function normCw(c){ c = c && typeof c==='object' ? c : {}; const o = x => x && typeof x==='object' ? x : {}; return { s:o(c.s), t:o(c.t), code:o(c.code) }; }
 function normGame(g){ g = g && typeof g==='object' ? g : {}; const st = g.stats||{}; return { best:g.best||{}, bonus:g.bonus||{}, saves: g.saves && typeof g.saves==='object' ? g.saves : {}, map: g.map||'wald', sound: g.sound !== false, stats:{ games:+st.games||0, waves:+st.waves||0, right:+st.right||0, wrong:+st.wrong||0, kills:+st.kills||0, bestStreak:+st.bestStreak||0 } }; }
 
@@ -1447,6 +1463,7 @@ function vLearn(){
     }).join('')}</div>` : `<div class="empty"><b>Noch keine Lerntexte</b>Schick Claude deinen Stoff für dieses Modul.</div>`}
     ${(() => { const ids = Object.keys(m.clozes||{}); if (!ids.length) return ''; const ok = ids.filter(id => ((P.cz||{})[m.id+'::'+id]||{}).ok).length;
       return `<button class="duebar czbar" data-act="clozes" style="margin-top:18px"><span class="di">🧮</span><span class="dt">Lückentexte<small>Rechnen und Einsetzen wie in der Übung · ${ok} von ${ids.length} gelöst</small></span><span class="dgo">Los</span></button>`; })()}
+    ${(ls||[]).some(l => /\[\[trainer:/.test(l.text)) ? `<button class="duebar trbar" data-act="trainer" style="margin-top:12px"><span class="di">🎯</span><span class="dt">Metriken-Trainer<small>Accuracy · Precision · Recall · F1 – 7 Stufen, immer neue Aufgaben · ${Object.values(((P.tr||{}).lv)||{}).filter(x => x.pass).length} von 7 geschafft</small></span><span class="dgo">Los</span></button>` : ''}
   </div>`;
 }
 
@@ -1779,7 +1796,7 @@ function render(){
       return;
     }
   }
-  const v = { play:vPlay, settings:vSettings, stack:vStack, game:vGame, welcome:vWelcome, home:vHome, module:vModule, learn:vLearn, lesson:vLesson, test:vTest, result:vResult, wb:vWorkbook, drill:vDrill, drillres:vDrillRes, clozes:vClozes, ki:vKi, puzzles:vPuzzles, puzzle:vPuzzle, cw:vCw, cwl:vCwl, cwres:vCwRes }[S.view] || vHome;
+  const v = { play:vPlay, settings:vSettings, stack:vStack, game:vGame, welcome:vWelcome, home:vHome, module:vModule, learn:vLearn, lesson:vLesson, test:vTest, result:vResult, wb:vWorkbook, drill:vDrill, drillres:vDrillRes, clozes:vClozes, ki:vKi, trainer:vTrainer, trrun:vTrRun, trres:vTrRes, puzzles:vPuzzles, puzzle:vPuzzle, cw:vCw, cwl:vCwl, cwres:vCwRes }[S.view] || vHome;
   app.innerHTML = v();
   if (S.toast){ const html = S.toast; S.toast = false; const t = document.createElement('div'); t.className='toast'; t.setAttribute('role','status'); t.innerHTML=html; document.body.appendChild(t); setTimeout(() => t.remove(), 2000); }
   fitHomeHead();
@@ -2228,7 +2245,7 @@ function kiWeak(m){
   kiItems(m).forEach(q => { const e = P.q[key(m,q)]; if (!e || !(e.w > 0)) return; const sc = (e.last === 'w' ? 3 : 0) + (e.w||0) * 2 - (e.r||0) + (e.idk||0); if (e.last === 'w' || e.w > (e.r||0) || (e.idk||0)) out.push({ q, e, sc }); });
   return out.sort((a, b) => b.sc - a.sc);
 }
-const kiClean = s => String(s||'').replace(/\*\*/g, '').replace(/\[\[(fig|cloze):[\w-]+\]\]/g, '').replace(/\n{3,}/g, '\n\n').trim();
+const kiClean = s => String(s||'').replace(/\*\*/g, '').replace(/\[\[(fig|cloze|trainer):[\w-]+\]\]/g, '').replace(/\n{3,}/g, '\n\n').trim();
 function kiPrompt(m, mode, withTexts){
   const st = stats(m), ls = m.lessons||[], items = kiItems(m), weak = kiWeak(m);
   const days = m.examDate ? Math.ceil((new Date(m.examDate + 'T09:00') - Date.now()) / DAY) : null;
@@ -2347,6 +2364,323 @@ Object.assign(A, {
   kiImport: () => { const m = mod(), ta = document.getElementById('kiin'), src = (document.getElementById('kisrc')||{}).value || ''; if (!ta || !ta.value.trim()) return;
     S.ki.res = kiImport(m, ta.value, src); render(); },
   kiDel: d => { const m = mod(); if (!confirm('Diese Frage aus dem Stapel „Von KI“ löschen?')) return; P.ki[m.id] = (P.ki[m.id]||[]).filter(q => q.id !== d.id); delete P.q[m.id + '::' + d.id]; save(); S.modules = applyEdits(S.raw); render(); },
+});
+/* ================= METRIKEN-TRAINER (Accuracy · Precision · Recall · F1) – Aufgaben werden zufällig erzeugt ================= */
+const TR_CTX = [
+  { id:'spam', emo:'📧', name:'Spamfilter', items:'Mails', posS:'Spam', negS:'kein Spam',
+    setup: N => `Im Postfach liegen ${N} Mails.`,
+    real: k => `${k} davon ${k===1?'ist':'sind'} wirklich Spam.`,
+    flag: k => `Der Spamfilter markiert ${k} ${k===1?'Mail':'Mails'} als Spam`,
+    found: k => `Der Spamfilter erkennt ${k} davon`,
+    fp: k => `${k} normale ${k===1?'Mail landet':'Mails landen'} fälschlich im Spamordner`,
+    fn: k => `${k} Spam-${k===1?'Mail rutscht':'Mails rutschen'} durch`,
+    P: ['Wenn der Spamfilter eine Mail als Spam markiert: Wie oft ist sie wirklich Spam?', 'Welcher Anteil der Mails im Spamordner ist tatsächlich Spam?'],
+    R: ['Welchen Anteil aller Spam-Mails fängt der Spamfilter ab?', 'Wie viele der echten Spam-Mails landen auch im Spamordner – als Anteil?'],
+    A: 'Bei welchem Anteil aller Mails trifft der Spamfilter die richtige Entscheidung – Spam oder nicht?',
+    dP:'alle Mails im Spamordner', dR:'alle echten Spam-Mails', dA:'alle Mails im Postfach', dX:'alle normalen Mails',
+    prio:'P', why:'Landet eine wichtige Mail (z. B. eine Zusage) im Spamordner, ist das schlimmer als eine durchgerutschte Werbemail. Fehlalarme (FP) sollen selten sein → **Precision**.' },
+  { id:'kita', emo:'🧸', name:'Sprachscreening in der Kita', items:'Kinder', posS:'Förderbedarf', negS:'kein Förderbedarf',
+    setup: N => `In einer Kita machen ${N} Kinder ein Sprachscreening.`,
+    real: k => `${k} davon ${k===1?'braucht':'brauchen'} wirklich Sprachförderung.`,
+    flag: k => `Das Screening stuft ${k} ${k===1?'Kind':'Kinder'} als förderbedürftig ein`,
+    found: k => `Das Screening erkennt ${k} davon`,
+    fp: k => `${k} ${k===1?'Kind wird':'Kinder werden'} als förderbedürftig eingestuft, obwohl ${k===1?'es keine Förderung braucht':'sie keine Förderung brauchen'}`,
+    fn: k => `${k} ${k===1?'Kind mit Förderbedarf bleibt':'Kinder mit Förderbedarf bleiben'} unentdeckt`,
+    P: ['Wenn das Screening ein Kind als förderbedürftig einstuft: Wie oft stimmt das?', 'Welcher Anteil der als förderbedürftig eingestuften Kinder braucht tatsächlich Förderung?'],
+    R: ['Welchen Anteil der Kinder mit echtem Förderbedarf erkennt das Screening?', 'Wie viele der Kinder, die wirklich Förderung brauchen, findet das Screening – als Anteil?'],
+    A: 'Bei welchem Anteil aller getesteten Kinder liegt das Screening richtig – mit oder ohne Förderbedarf?',
+    dP:'alle als förderbedürftig eingestuften Kinder', dR:'alle Kinder mit echtem Förderbedarf', dA:'alle getesteten Kinder', dX:'alle Kinder ohne Förderbedarf',
+    prio:'R', why:'Ein übersehenes Kind (FN) bekommt keine Förderung. Ein Fehlalarm (FP) führt nur zu einer genaueren Nachuntersuchung. Übersehene sollen selten sein → **Recall**.' },
+  { id:'test', emo:'🧪', name:'Grippe-Schnelltest', items:'Personen', posS:'Grippe', negS:'keine Grippe',
+    setup: N => `${N} Personen machen einen Grippe-Schnelltest.`,
+    real: k => `${k} davon ${k===1?'hat':'haben'} wirklich Grippe.`,
+    flag: k => `Der Test ist bei ${k} ${k===1?'Person':'Personen'} positiv`,
+    found: k => `Der Test erkennt ${k} davon`,
+    fp: k => `${k} ${k===1?'Person ohne Grippe bekommt':'Personen ohne Grippe bekommen'} ein positives Ergebnis`,
+    fn: k => `${k} ${k===1?'Person mit Grippe bekommt':'Personen mit Grippe bekommen'} ein negatives Ergebnis`,
+    P: ['Wenn der Schnelltest positiv ist: Wie oft hat die Person wirklich Grippe?', 'Welcher Anteil der positiven Testergebnisse ist korrekt?'],
+    R: ['Welchen Anteil der Erkrankten erkennt der Schnelltest?', 'Wie viele der Personen mit Grippe bekommen auch ein positives Ergebnis – als Anteil?'],
+    A: 'Bei welchem Anteil aller Getesteten zeigt der Schnelltest das richtige Ergebnis?',
+    dP:'alle positiv Getesteten', dR:'alle Personen mit Grippe', dA:'alle Getesteten', dX:'alle Personen ohne Grippe',
+    prio:'R', why:'Wer trotz Grippe negativ getestet wird (FN), steckt womöglich andere an. Ein falsch positives Ergebnis klärt ein zweiter Test. Übersehene sollen selten sein → **Recall**.' },
+  { id:'pilz', emo:'🍄', name:'Pilz-App', items:'Pilze', posS:'giftig', negS:'essbar',
+    setup: N => `Auf einer Wanderung fotografierst du ${N} Pilze mit einer Pilz-App.`,
+    real: k => `${k} davon ${k===1?'ist':'sind'} wirklich giftig.`,
+    flag: k => `Die App warnt bei ${k} ${k===1?'Pilz':'Pilzen'} „giftig“`,
+    found: k => `Die App erkennt ${k} davon als giftig`,
+    fp: k => `${k} essbare${k===1?'r Pilz wird':' Pilze werden'} als giftig gemeldet`,
+    fn: k => `${k} giftige${k===1?'r Pilz wird':' Pilze werden'} als essbar angezeigt`,
+    P: ['Wenn die App „giftig“ meldet: Wie oft ist der Pilz wirklich giftig?', 'Welcher Anteil der Giftwarnungen der App ist berechtigt?'],
+    R: ['Welchen Anteil der giftigen Pilze erkennt die App?', 'Wie viele der giftigen Pilze bekommen auch eine Giftwarnung – als Anteil?'],
+    A: 'Bei welchem Anteil aller fotografierten Pilze liegt die App richtig – giftig oder essbar?',
+    dP:'alle Pilze mit Giftwarnung', dR:'alle wirklich giftigen Pilze', dA:'alle fotografierten Pilze', dX:'alle essbaren Pilze',
+    prio:'R', why:'Ein giftiger Pilz, der als essbar angezeigt wird (FN), kann lebensgefährlich sein. Ein essbarer Pilz mit Warnung bleibt einfach im Wald. → **Recall**.' },
+  { id:'plag', emo:'📝', name:'Plagiatssoftware', items:'Hausarbeiten', posS:'Plagiat', negS:'sauber',
+    setup: N => `Eine Plagiatssoftware prüft ${N} Hausarbeiten.`,
+    real: k => `${k} davon ${k===1?'enthält':'enthalten'} wirklich ein Plagiat.`,
+    flag: k => `Die Software meldet ${k} ${k===1?'Arbeit':'Arbeiten'} als Plagiat`,
+    found: k => `Die Software erkennt ${k} davon`,
+    fp: k => `${k} ${k===1?'saubere Arbeit wird':'saubere Arbeiten werden'} fälschlich als Plagiat gemeldet`,
+    fn: k => `${k} ${k===1?'Plagiat bleibt':'Plagiate bleiben'} unentdeckt`,
+    P: ['Wenn die Software eine Arbeit als Plagiat meldet: Wie oft stimmt der Vorwurf?', 'Welcher Anteil der gemeldeten Arbeiten enthält tatsächlich ein Plagiat?'],
+    R: ['Welchen Anteil der Plagiate findet die Software?', 'Wie viele der Arbeiten mit Plagiat werden auch gemeldet – als Anteil?'],
+    A: 'Bei welchem Anteil aller geprüften Arbeiten urteilt die Software richtig?',
+    dP:'alle als Plagiat gemeldeten Arbeiten', dR:'alle Arbeiten mit echtem Plagiat', dA:'alle geprüften Arbeiten', dX:'alle sauberen Arbeiten',
+    prio:'P', why:'Ein falscher Plagiatsvorwurf (FP) trifft eine unschuldige Person hart. Gemeldete Fälle sollen fast immer stimmen → **Precision**.' },
+  { id:'regen', emo:'🌧️', name:'Regen-App', items:'Tage', posS:'Regen', negS:'kein Regen',
+    setup: N => `Eine Wetter-App sagt ${N} Tage lang vorher, ob es am nächsten Tag regnet.`,
+    real: k => `An ${k} ${k===1?'Tag':'Tagen'} davon regnet es wirklich.`,
+    flag: k => `Die App sagt an ${k} ${k===1?'Tag':'Tagen'} Regen voraus`,
+    found: k => `Die App sagt an ${k} dieser Regentage Regen voraus`,
+    fp: k => `an ${k} ${k===1?'Tag':'Tagen'} sagt sie Regen voraus, obwohl es trocken bleibt`,
+    fn: k => `an ${k} ${k===1?'Regentag':'Regentagen'} sagt sie keinen Regen voraus`,
+    P: ['Wenn die App Regen vorhersagt: Wie oft regnet es dann wirklich?', 'Welcher Anteil der Regenvorhersagen trifft zu?'],
+    R: ['Welchen Anteil der Regentage sagt die App richtig voraus?', 'An wie vielen der echten Regentage hat die App vorher gewarnt – als Anteil?'],
+    A: 'An welchem Anteil aller Tage liegt die App richtig – Regen oder kein Regen?',
+    dP:'alle Tage mit Regenvorhersage', dR:'alle echten Regentage', dA:'alle Tage', dX:'alle trockenen Tage', prio:null },
+];
+const TR_LV = [
+  ['Welche Kennzahl ist gefragt?', 'Aus der Frage erkennen, ob Accuracy, Precision, Recall oder F1 gemeint ist'],
+  ['Was steht im Nenner?', 'Wovon gehe ich aus – von den Meldungen oder von der Wirklichkeit?'],
+  ['Geschichte → Konfusionsmatrix', 'TP, FP, FN und TN aus einer Alltagssituation herauslesen'],
+  ['Rechnen mit der Tabelle', 'Die gefragte Kennzahl aus der Konfusionsmatrix berechnen'],
+  ['Rechnen aus der Geschichte', 'Kennzahl erkennen, Zahlen herauslesen, richtig teilen'],
+  ['F1-Score', 'Precision und Recall zu einer Zahl verbinden'],
+  ['Prüfungsfälle', 'Gemischt wie in der Klausur – mit typischen Fallen'],
+];
+const TR_N = 6, TR_PASS = 5;
+const TR_NAMES = { A:'Accuracy', P:'Precision', R:'Recall', F:'F1-Score' };
+const trRnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const trPick = a => a[Math.floor(Math.random() * a.length)];
+const trCap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const trDec = x => (Math.round(x * 1000) / 1000).toString().replace('.', ',');
+const trMd = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+function trNum(s){
+  s = String(s || '').trim().replace(/\s/g, '').replace(/[−–]/g, '-').replace(/,/g, '.');
+  if (!s) return NaN;
+  const pct = s.endsWith('%'); if (pct) s = s.slice(0, -1);
+  let v; const fr = s.match(/^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/);
+  if (fr) v = +fr[1] / +fr[2]; else v = /^-?\d*\.?\d+$/.test(s) ? parseFloat(s) : NaN;
+  if (pct || (v > 1 && v <= 100 && !fr)) v = v / 100;
+  return v;
+}
+function trCounts(){
+  for (let k = 0; k < 200; k++){
+    const c = { TP:trRnd(2, 9), FP:trRnd(1, 6), FN:trRnd(1, 6), TN:trRnd(4, 14) }, m = trMetrics(c);
+    if (Math.abs(m.P - m.R) > 0.04 && Math.abs(m.A - m.P) > 0.02 && Math.abs(m.A - m.R) > 0.02) return c;
+  }
+  return { TP:5, FP:2, FN:3, TN:10 };
+}
+function trMetrics(c){
+  const N = c.TP + c.FP + c.FN + c.TN, P = c.TP / (c.TP + c.FP), R = c.TP / (c.TP + c.FN);
+  return { N, A:(c.TP + c.TN) / N, P, R, F: 2 * P * R / (P + R) };
+}
+function trStory(ctx, c, v){
+  const N = c.TP + c.FP + c.FN + c.TN;
+  v = v || trRnd(1, 3);
+  if (v === 1) return `${ctx.setup(N)} ${ctx.real(c.TP + c.FN)} ${ctx.flag(c.TP + c.FP)}. ${ctx.real(c.TP)}`;
+  if (v === 2) return `${ctx.setup(N)} ${ctx.real(c.TP + c.FN)} ${ctx.found(c.TP)}. Außerdem: ${ctx.fp(c.FP)}.`;
+  return `${ctx.setup(N)} ${ctx.flag(c.TP + c.FP)}. Dabei gilt: ${ctx.fp(c.FP)}, und ${ctx.fn(c.FN)}.`;
+}
+function trCountsWhy(ctx, c){
+  const N = c.TP + c.FP + c.FN + c.TN;
+  return `So kommst du auf die vier Felder:\n• **TP = ${c.TP}** – ${ctx.posS} gemeldet und wirklich ${ctx.posS}\n• **FP = ${c.FP}** – ${ctx.posS} gemeldet, aber eigentlich ${ctx.negS} (Fehlalarm)\n• **FN = ${c.FN}** – wirklich ${ctx.posS}, aber nicht gemeldet (übersehen)\n• **TN = ${c.TN}** – der Rest: ${N} − ${c.TP} − ${c.FP} − ${c.FN} = ${c.TN}\nTipp: Gemeldet = TP + FP = ${c.TP + c.FP}. Wirklich positiv = TP + FN = ${c.TP + c.FN}.`;
+}
+function trTable(ctx, c, labels){
+  const cell = (k, v) => `<td class="${k === 'TP' || k === 'TN' ? 'okc' : 'badc'}">${labels ? `<small>${k}</small>` : ''}${v}</td>`;
+  return `<table class="trm"><tr><th></th><th>vorhergesagt:<br>${esc(ctx.posS)}</th><th>vorhergesagt:<br>${esc(ctx.negS)}</th></tr>
+    <tr><th>tatsächlich:<br>${esc(ctx.posS)}</th>${cell('TP', c.TP)}${cell('FN', c.FN)}</tr>
+    <tr><th>tatsächlich:<br>${esc(ctx.negS)}</th>${cell('FP', c.FP)}${cell('TN', c.TN)}</tr></table>`;
+}
+function trCalcWhy(key, c, ctx){
+  const m = trMetrics(c);
+  if (key === 'P') return `**Precision** geht von den **Meldungen** aus${ctx ? ' (' + ctx.dP + ')' : ''}: Wie viele davon stimmen?\nPrecision = TP / (TP + FP) = ${c.TP} / (${c.TP} + ${c.FP}) = ${c.TP}/${c.TP + c.FP} ≈ **${trDec(m.P)}**`;
+  if (key === 'R') return `**Recall** geht von der **Wirklichkeit** aus${ctx ? ' (' + ctx.dR + ')' : ''}: Wie viele davon wurden gefunden?\nRecall = TP / (TP + FN) = ${c.TP} / (${c.TP} + ${c.FN}) = ${c.TP}/${c.TP + c.FN} ≈ **${trDec(m.R)}**`;
+  if (key === 'A') return `**Accuracy** geht von **allen** Fällen aus${ctx ? ' (' + ctx.dA + ')' : ''}: Wie viele sind richtig – egal ob positiv oder negativ?\nAccuracy = (TP + TN) / alle = (${c.TP} + ${c.TN}) / ${m.N} = ${c.TP + c.TN}/${m.N} ≈ **${trDec(m.A)}**`;
+  return `Precision = ${c.TP}/${c.TP + c.FP} ≈ ${trDec(m.P)} · Recall = ${c.TP}/${c.TP + c.FN} ≈ ${trDec(m.R)}\nF1 = 2 · P · R / (P + R) = 2 · ${trDec(m.P)} · ${trDec(m.R)} / (${trDec(m.P)} + ${trDec(m.R)}) ≈ **${trDec(m.F)}**\nAbkürzung ohne Runden: F1 = 2·TP / (2·TP + FP + FN) = ${2 * c.TP}/${2 * c.TP + c.FP + c.FN}`;
+}
+// Falsch gerechnet? Erkennen, welche andere Kennzahl herauskam
+function trMixup(key, v, c){
+  const m = trMetrics(c), hint = { P:'durch TP + FP (alle Meldungen) geteilt', R:'durch TP + FN (alle wirklich positiven) geteilt', A:'(TP + TN) durch alle geteilt', F:'den F1-Score berechnet' };
+  for (const k of ['P', 'R', 'A', 'F']) if (k !== key && Math.abs(v - m[k]) <= 0.006) return `Dein Ergebnis ist der **${TR_NAMES[k]}** – du hast ${hint[k]}. Gefragt war aber: **${TR_NAMES[key]}**.`;
+  if (key !== 'A' && Math.abs(v - (key === 'P' ? c.FP / (c.TP + c.FP) : c.FN / (c.TP + c.FN))) <= 0.006) return 'Du hast die **Fehler** statt der Treffer gezählt – oben im Bruch steht immer **TP**.';
+  if (key === 'F' && Math.abs(v - (m.P + m.R) / 2) <= 0.006) return 'Das ist der **einfache Mittelwert** von Precision und Recall. F1 ist das harmonische Mittel: 2 · P · R / (P + R).';
+  return '';
+}
+const TR_CONCEPT = [
+  { q:'Ein Modell meldet nur noch dann „positiv“, wenn es sich sehr sicher ist (die Schwelle wird erhöht). Was passiert typischerweise?',
+    o:['Precision steigt, Recall sinkt', 'Recall steigt, Precision sinkt', 'Precision und Recall steigen beide', 'Precision und Recall sinken beide'], a:0,
+    ex:'Weniger Meldungen → weniger Fehlalarme (FP sinkt, **Precision steigt**). Dafür werden mehr echte Fälle übersehen (FN steigt, **Recall sinkt**).' },
+  { q:'Ein Modell meldet schon bei leichtem Verdacht „positiv“ (die Schwelle wird gesenkt). Was passiert typischerweise?',
+    o:['Recall steigt, Precision sinkt', 'Precision steigt, Recall sinkt', 'Precision und Recall steigen beide', 'Precision und Recall sinken beide'], a:0,
+    ex:'Mehr Meldungen → weniger Übersehene (FN sinkt, **Recall steigt**), aber auch mehr Fehlalarme (FP steigt, **Precision sinkt**).' },
+  { q:'Zum Testdatensatz kommen 100 eindeutig negative Fälle hinzu, die das Modell alle richtig als negativ erkennt (TN + 100). Welche Kennzahl verändert sich?',
+    o:['Accuracy', 'Precision', 'Recall', 'F1-Score'], a:0,
+    ex:'**TN** kommt nur in der **Accuracy** vor: (TP + TN) / alle. Precision (TP + FP), Recall (TP + FN) und damit F1 enthalten TN gar nicht.' },
+  { q:'Ein Modell meldet einfach jeden Fall als „positiv“. Welche Aussage stimmt?',
+    o:['Recall = 1, Precision = Anteil der Positiven', 'Precision = 1, Recall = Anteil der Positiven', 'Accuracy = 1, Recall = Anteil der Positiven', 'Precision = 1, Accuracy = Anteil der Positiven'], a:0,
+    ex:'Wer alles meldet, übersieht nichts: FN = 0 → **Recall = 1**. Aber jede Meldung zählt, auch alle Negativen: Precision = Positive / alle = **Anteil der Positiven**.' },
+  { q:'Welche Kennzahl hat die Fehlalarme (FP) im Nenner, die Übersehenen (FN) aber gar nicht?',
+    o:['Precision', 'Recall', 'Accuracy', 'F1-Score'], a:0,
+    ex:'**Precision = TP / (TP + FP)** – sie schaut nur auf die Meldungen. Was übersehen wurde (FN), taucht darin nicht auf.' },
+  { q:'Welche Kennzahl hat die Übersehenen (FN) im Nenner, die Fehlalarme (FP) aber gar nicht?',
+    o:['Recall', 'Precision', 'Accuracy', 'F1-Score'], a:0,
+    ex:'**Recall = TP / (TP + FN)** – er schaut nur auf die wirklich positiven Fälle. Fehlalarme (FP) spielen dafür keine Rolle.' },
+  { q:'Modell X hat Precision 1,0 und Recall 0,1. Warum ist sein F1-Score (≈ 0,18) viel niedriger als der Mittelwert 0,55?',
+    o:['F1 bestraft, wenn eine der beiden Kennzahlen niedrig ist', 'F1 zählt zusätzlich die richtig Negativen (TN) mit', 'F1 rechnet mit Prozentwerten statt mit Anteilen', 'F1 gewichtet die Precision doppelt so stark wie Recall'], a:0,
+    ex:'F1 ist das **harmonische Mittel**: 2 · 1,0 · 0,1 / (1,0 + 0,1) ≈ 0,18. Es liegt immer nahe an der **schlechteren** Kennzahl – ein hoher F1 braucht beide hoch.' },
+  { q:'Ein Modell hat einen Recall von 1,0. Was weißt du damit sicher?',
+    o:['Es hat keinen positiven Fall übersehen (FN = 0)', 'Es hat keinen einzigen Fehlalarm (FP = 0)', 'Jede seiner Positiv-Meldungen ist richtig', 'Seine Accuracy beträgt ebenfalls genau 1,0'], a:0,
+    ex:'Recall = TP / (TP + FN) = 1 heißt **FN = 0**. Über Fehlalarme sagt das nichts – die zeigt die Precision.' },
+  { q:'Ein Modell hat eine Precision von 1,0. Was weißt du damit sicher?',
+    o:['Jede seiner Positiv-Meldungen stimmt (FP = 0)', 'Es hat keinen positiven Fall übersehen (FN = 0)', 'Es hat alle positiven Fälle gefunden', 'Seine Accuracy beträgt ebenfalls genau 1,0'], a:0,
+    ex:'Precision = TP / (TP + FP) = 1 heißt **FP = 0**. Wie viele echte Fälle übersehen wurden, sagt erst der Recall.' },
+  { q:'Bei mehreren Klassen: Wo liest du in der Konfusionsmatrix (Zeilen = tatsächlich, Spalten = vorhergesagt) die Precision einer Klasse ab?',
+    o:['In der Spalte dieser Klasse – alle Vorhersagen für sie', 'In der Zeile dieser Klasse – alle echten Fälle von ihr', 'Nur auf der Diagonale der gesamten Matrix', 'In der Summe aller Zellen der gesamten Matrix'], a:0,
+    ex:'Precision geht von den **Vorhersagen** aus → **Spalte**. Recall geht von der **Wirklichkeit** aus → **Zeile**.' },
+  { q:'Bei Kreditkarten sind 2 von 1.000 Zahlungen Betrug. Ein Modell erreicht 99,8 % Accuracy. Was ist die beste Einschätzung?',
+    o:['Das kann ein Modell sein, das nie Betrug meldet – Recall prüfen', 'Das Modell ist damit nahezu perfekt und sofort einsatzbereit', 'Die Precision liegt dann ebenfalls automatisch bei 99,8 %', 'Der F1-Score liegt bei so hoher Accuracy sicher über 0,9'], a:0,
+    ex:'Ein Modell, das **immer „kein Betrug“** sagt, hat 998/1.000 = 99,8 % Accuracy – aber **Recall 0**. Bei unausgewogenen Klassen ist Accuracy irreführend.' },
+];
+function trMC(q, opts, a, ex, extra){ const order = shuffle(opts.map((t, i) => i)); return Object.assign({ kind:'mc', q, opts: order.map(i => opts[i]), a: order.indexOf(a), ex }, extra || {}); }
+function trConceptTask(filter){ const pool = TR_CONCEPT.filter(filter || (() => true)), c = trPick(pool); return trMC(c.q, c.o, c.a, c.ex, { head:'💡 Denkaufgabe' }); }
+function trGen(lv, i){
+  const ctx = trPick(TR_CTX);
+  if (lv === 1){
+    if (i === 5) return trConceptTask(c => /Welche Kennzahl hat/.test(c.q));
+    const key = trPick(['P', 'P', 'R', 'R', 'A', i > 2 ? 'F' : 'R']);
+    const q = key === 'F' ? `Du willst ${ctx.name === 'Regen-App' ? 'die Regen-App' : 'das Modell'} mit einer einzigen Zahl bewerten, die nur hoch ist, wenn es wenige Fehlalarme UND wenige Übersehene hat.` : key === 'A' ? ctx.A : trPick(ctx[key]);
+    const ex = key === 'P' ? `Ausgangspunkt sind die **Meldungen** (${ctx.dP}) – gefragt ist, wie viele davon stimmen. Das ist **Precision = TP / (TP + FP)**.`
+      : key === 'R' ? `Ausgangspunkt sind die **wirklich positiven Fälle** (${ctx.dR}) – gefragt ist, wie viele davon gefunden wurden. Das ist **Recall = TP / (TP + FN)**.`
+      : key === 'A' ? `Gefragt ist nach **allen** ${ctx.items} – positive und negative zählen gleich. Das ist **Accuracy = (TP + TN) / alle**.`
+      : 'Wenige Fehlalarme = hohe Precision, wenige Übersehene = hoher Recall. Beides zusammen in einer Zahl: **F1-Score**.';
+    const opts = ['Accuracy', 'Precision', 'Recall', 'F1-Score'];
+    return { kind:'mc', head:`${ctx.emo} ${ctx.name}`, q:`„${q}“\nWelche Kennzahl ist gemeint?`, opts, a:{ A:0, P:1, R:2, F:3 }[key], ex };
+  }
+  if (lv === 2){
+    const key = i === 4 ? 'A' : trPick(['P', 'R']);
+    const q = key === 'A' ? ctx.A : trPick(ctx[key]);
+    const opts = [`TP + FP · ${ctx.dP}`, `TP + FN · ${ctx.dR}`, `TP + TN + FP + FN · ${ctx.dA}`, `FP + TN · ${ctx.dX}`];
+    const ex = key === 'P' ? `Die Frage beginnt bei den **Meldungen**: „Wenn … meldet / von allen gemeldeten …“. Also teilst du durch alle Meldungen: **TP + FP** (${ctx.dP}). → Precision`
+      : key === 'R' ? `Die Frage beginnt bei der **Wirklichkeit**: „Von allen, die wirklich … sind“. Also teilst du durch alle wirklich positiven: **TP + FN** (${ctx.dR}). → Recall`
+      : `Gefragt ist nach **allen** Fällen – also steht die Gesamtzahl im Nenner: **TP + TN + FP + FN** (${ctx.dA}). → Accuracy`;
+    return trMC(`„${q}“\nDurch welche Gruppe teilst du?`, opts, { P:0, R:1, A:2 }[key], ex, { head:`${ctx.emo} ${ctx.name}` });
+  }
+  if (lv === 3){
+    const c = trCounts();
+    return { kind:'num', head:`${ctx.emo} ${ctx.name}`, q: trStory(ctx, c, (i % 3) + 1) + '\nTrage die vier Felder der Konfusionsmatrix ein.', fields:[['TP', c.TP], ['FP', c.FP], ['FN', c.FN], ['TN', c.TN]].map(([l, v]) => ({ l, v, tol:0 })), ex: trCountsWhy(ctx, c) };
+  }
+  if (lv === 4){
+    const c = trCounts(), key = i === 5 ? 'A' : ['P', 'R'][i % 2] , m = trMetrics(c);
+    return { kind:'num', head:`${ctx.emo} ${ctx.name}`, table: trTable(ctx, c, i < 3), q:`Berechne die **${TR_NAMES[key]}**.${i >= 3 ? '\n(Die Felder sind jetzt nicht mehr beschriftet – ordne sie selbst zu.)' : ''}`, fields:[{ l:TR_NAMES[key], v:m[key], tol:0.006, key }], c, ex: trCalcWhy(key, c, ctx) };
+  }
+  if (lv === 5){
+    const c = trCounts(), key = i === 5 ? 'A' : trPick(['P', 'R']), m = trMetrics(c), q = key === 'A' ? ctx.A : trPick(ctx[key]);
+    return { kind:'num', head:`${ctx.emo} ${ctx.name}`, q:`${trStory(ctx, c)}\n„${q}“`, fields:[{ l:'Ergebnis', v:m[key], tol:0.006, key }], c, ex: `Gefragt ist: **${TR_NAMES[key]}**.\n` + trCountsWhy(ctx, c) + '\n' + trCalcWhy(key, c, ctx) };
+  }
+  if (lv === 6){
+    if (i < 3){
+      const P = trPick([0.5, 0.6, 0.75, 0.8, 0.9, 1]), R = trPick([0.25, 0.4, 0.5, 0.6, 0.8].filter(x => x !== P)), F = 2 * P * R / (P + R);
+      return { kind:'num', head:'⚖️ F1-Score', q:`Ein Modell hat **Precision = ${trDec(P)}** und **Recall = ${trDec(R)}**.\nBerechne den F1-Score.`, fields:[{ l:'F1', v:F, tol:0.01, mean:(P + R) / 2 }],
+        ex:`F1 = 2 · P · R / (P + R) = 2 · ${trDec(P)} · ${trDec(R)} / (${trDec(P)} + ${trDec(R)}) = ${trDec(2 * P * R)} / ${trDec(P + R)} ≈ **${trDec(F)}**\nZum Vergleich: Der einfache Mittelwert wäre ${trDec((P + R) / 2)}. F1 liegt näher an der schlechteren Zahl.` };
+    }
+    const c = trCounts(), m = trMetrics(c);
+    return { kind:'num', head:`${ctx.emo} ${ctx.name}`, table: trTable(ctx, c, i < 5), q:'Berechne Precision, Recall und daraus den F1-Score.', c,
+      fields:[{ l:'Precision', v:m.P, tol:0.006, key:'P' }, { l:'Recall', v:m.R, tol:0.006, key:'R' }, { l:'F1', v:m.F, tol:0.01, key:'F' }], ex: trCalcWhy('F', c, ctx) };
+  }
+  // Stufe 7: Prüfungsfälle
+  const kind = [0, 2, 4].includes(i) ? 'concept' : i === 1 ? trPick(['prio', 'naive']) : trPick(['calc5', 'calc6', 'naive']);
+  if (kind === 'concept') return trConceptTask(c => !/Welche Kennzahl hat/.test(c.q));
+  if (kind === 'prio'){
+    const pc = trPick(TR_CTX.filter(x => x.prio));
+    return trMC(`${pc.emo} ${pc.name}: Welche Kennzahl sollte hier besonders hoch sein?`,
+      ['Hohe Precision – möglichst wenige Fehlalarme (FP)', 'Hoher Recall – möglichst wenige Übersehene (FN)', 'Hohe Accuracy – sie fasst alle Fehler zusammen', 'Möglichst viele TN – die meisten Fälle sind negativ'],
+      pc.prio === 'P' ? 0 : 1, pc.why + '\nFrage dich immer: **Welcher Fehler ist teurer** – ein Fehlalarm oder ein übersehener Fall?', { head:`${pc.emo} Welcher Fehler ist schlimmer?` });
+  }
+  if (kind === 'naive'){
+    const N = trPick([50, 80, 100, 200]), pos = trRnd(2, 8), A = (N - pos) / N;
+    return { kind:'num', head:'🪤 Accuracy-Falle', q:`In einem Datensatz mit ${N} Fällen sind nur ${pos} positiv. Ein naives Modell sagt **immer „negativ“**.\nWie hoch ist seine Accuracy?`, fields:[{ l:'Accuracy', v:A, tol:0.006 }],
+      ex:`Es liegt bei allen ${N - pos} negativen Fällen richtig: ${N - pos}/${N} ≈ **${trDec(A)}**. Klingt super – aber es findet **keinen einzigen** positiven Fall: **Recall = 0/${pos} = 0**. Darum braucht man bei unausgewogenen Klassen Recall, Precision und F1.` };
+  }
+  return trGen(kind === 'calc5' ? 5 : 6, kind === 'calc5' ? trRnd(0, 4) : trRnd(3, 5));
+}
+function trInit(lv){ S.tr = { lv, idx:0, items: Array.from({ length:TR_N }, (_, i) => ({ t: trGen(lv, i), st:{} })) }; go('trrun'); }
+function trCheck(){
+  const R = S.tr, it = R.items[R.idx], t = it.t, st = it.st; if (st.done) return;
+  st.vals = {}; st.res = {}; st.notes = [];
+  t.fields.forEach((f, j) => {
+    const el = document.getElementById('trf' + j), raw = el ? el.value : ''; st.vals[j] = raw;
+    const v = trNum(raw);
+    st.res[j] = !isNaN(v) && Math.abs(v - f.v) <= f.tol + 1e-9;
+    if (!st.res[j] && !isNaN(v)){
+      const n = f.key && t.c ? trMixup(f.key, v, t.c) : f.mean != null && Math.abs(v - f.mean) <= 0.006 ? 'Das ist der **einfache Mittelwert** von Precision und Recall. F1 ist das harmonische Mittel: 2 · P · R / (P + R).' : '';
+      if (n) st.notes.push(n);
+    }
+  });
+  trDone(Object.values(st.res).every(Boolean));
+}
+function trDone(ok){
+  const R = S.tr, st = R.items[R.idx].st; st.done = true; st.ok = ok;
+  P.tr = P.tr || {}; const tot = P.tr.tot || (P.tr.tot = { r:0, w:0 }); ok ? tot.r++ : tot.w++;
+  const day = fmtDay(new Date()); P.days[day] = (P.days[day]||0) + 1; save(); render();
+}
+function trBody(t, st){
+  const qh = `${t.table || ''}<div class="qtext drsm">${trMd(t.q)}</div>`;
+  if (t.kind === 'mc') return qh + `<div class="opts ${st.done ? 'locked' : ''}">${t.opts.map((o, j) => {
+    const cls = st.done ? (j === t.a ? 'ok' : j === st.pick ? 'bad' : 'dim') : '';
+    return `<button class="opt ${cls}${t.mono ? ' mono' : ''}" data-act="trPick" data-i="${j}"><span class="l">${'ABCD'[j]}</span><span class="ot">${esc(o)}</span></button>`; }).join('')}</div>`;
+  return qh + `<div class="trfields">${t.fields.map((f, j) => {
+    const res = st.done ? st.res[j] : null;
+    return `<label class="trf"><span>${esc(f.l)}</span><input id="trf${j}" class="czin${res === true ? ' ok' : res === false ? ' bad' : ''}" inputmode="decimal" autocomplete="off" value="${st.vals ? esc(st.vals[j] || '') : ''}" ${st.done ? 'disabled' : ''} aria-label="${esc(f.l)}">${res === false ? `<span class="czfix">→ ${f.tol ? trDec(f.v) : f.v}</span>` : ''}</label>`; }).join('')}</div>
+    ${st.done ? '' : `<p class="muted trhint">${t.fields[0].tol ? 'Als Bruch (4/7), Dezimalzahl (0,571) oder Prozent (57,1 %) – 2–3 Nachkommastellen reichen.' : 'Ganze Zahlen eintragen.'}</p><div class="btnrow"><button class="btn acc" data-act="trCheck">Prüfen</button></div>`}`;
+}
+function vTrRun(){
+  const R = S.tr; if (!R) return vTrainer();
+  const it = R.items[R.idx], t = it.t, st = it.st, n = R.items.length;
+  const dots = R.items.map((x, i) => `<i class="${x.st.done ? (x.st.ok ? 'ok' : 'bad') : ''} ${i === R.idx ? 'cur' : ''}"></i>`).join('');
+  const fb = st.done ? `<div class="fb ${st.ok ? 'ok' : 'bad'}"><b>${st.ok ? trPick(['Richtig! 🎯', 'Genau so! ✅', 'Sitzt! 💪']) : 'Noch nicht ganz.'}</b>${(st.notes || []).map(x => `<div class="ex trnote">⚠️ ${trMd(x)}</div>`).join('')}<div class="ex">${trMd(t.ex)}</div></div>` : '';
+  return `<div class="wrap fade">
+    <div class="top"><button class="back" data-act="trQuit">✕ Beenden</button><span class="spacer"></span><span class="pill">🎯 Stufe ${R.lv} · ${esc(TR_LV[R.lv - 1][0])}</span></div>
+    <div class="prog"><div class="bar"><i style="width:${(R.idx + (st.done ? 1 : 0)) / n * 100}%"></i></div><b>${R.idx + 1} / ${n}</b></div>
+    <div class="dots">${dots}</div>
+    <div class="qcard drcard"><div class="qhead">${esc(t.head || '')}</div>${trBody(t, st)}${fb}</div>
+    ${st.done ? `<div class="sticky"><button class="btn acc big" data-act="trNext">${R.idx + 1 < n ? 'Weiter →' : 'Auswertung 🏁'}</button></div>` : ''}
+  </div>`;
+}
+function vTrRes(){
+  const R = S.tr; if (!R) return vTrainer();
+  const ok = R.items.filter(x => x.st.ok).length, pass = ok >= TR_PASS, p = Math.round(ok / R.items.length * 100), lv = R.lv;
+  return `<div class="wrap fade"><div class="result">
+    <div class="ringwrap">${ring(p, pass ? 'var(--ok)' : p >= 50 ? 'var(--ink)' : 'var(--bad)')}<div class="pct">${ok}/${R.items.length}</div></div>
+    <h1>${pass ? (lv < TR_LV.length ? 'Stufe geschafft! 🎉' : 'Prüfungsreif! 🏆') : 'Nochmal üben 🌱'}</h1>
+    <p class="sub">${pass ? (lv < TR_LV.length ? 'Weiter geht’s mit: ' + esc(TR_LV[lv][0]) : 'Stufe 7 kannst du immer wieder spielen – die Aufgaben sind jedes Mal neu.') : `Ab ${TR_PASS} von ${TR_N} gilt die Stufe als geschafft. Die Zahlen sind beim nächsten Mal andere.`}</p>
+    <div class="btnrow" style="justify-content:center">
+      ${pass && lv < TR_LV.length ? `<button class="btn acc" data-act="trStart" data-lv="${lv + 1}">Stufe ${lv + 1} starten</button><button class="btn ghost" data-act="trStart" data-lv="${lv}">Stufe ${lv} nochmal</button>` : `<button class="btn acc" data-act="trStart" data-lv="${lv}">${pass ? 'Neue Runde' : 'Nochmal versuchen'}</button>`}
+      <button class="btn ghost" data-act="trainer">Alle Stufen</button>
+    </div></div></div>`;
+}
+function vTrainer(){
+  const m = mod(), lvs = (P.tr || {}).lv || {}, next = TR_LV.findIndex((_, i) => !(lvs[i + 1] || {}).pass) + 1 || TR_LV.length;
+  const lesson = m && (m.lessons || []).find(l => l.text.includes('[[trainer:metriken]]'));
+  return `<div class="wrap fade">
+    <div class="top">${backBtn(S.trBack === 'lesson' && lesson ? 'lesson' : 'learn', S.trBack === 'lesson' && lesson ? 'Lerntext' : 'Lernen', S.trBack === 'lesson' && lesson ? ` data-id="${esc(lesson.id)}"` : '')}</div>
+    <h1 class="h-title">🎯 Metriken-Trainer</h1>
+    <p class="h-sub">Accuracy, Precision, Recall und F1 – in 7 Stufen von „erkennen“ bis „Prüfungsfall“. Die Aufgaben und Zahlen sind jedes Mal neu.</p>
+    <div class="trmerk"><div><b>Precision</b> fragt: <i>Wenn das Modell „ja“ sagt – stimmt das?</i><br>Start bei den <b>Meldungen</b> → TP / (TP + <b>FP</b>)</div><div><b>Recall</b> fragt: <i>Von allen echten Fällen – wie viele gefunden?</i><br>Start bei der <b>Wirklichkeit</b> → TP / (TP + <b>FN</b>)</div></div>
+    <div class="list">${TR_LV.map(([tl, ds], i) => { const e = lvs[i + 1] || {}; return `<button class="row" data-act="trStart" data-lv="${i + 1}"><span class="num ${e.pass ? 'done' : ''}">${e.pass ? '✓' : i + 1}</span><span class="t">${esc(tl)}<small>${esc(ds)}${e.best != null ? ' · bestes Ergebnis ' + e.best + '/' + TR_N : ''}</small></span><span>${i + 1 === next ? '<b class="trnext">Weiter</b>' : '›'}</span></button>`; }).join('')}</div>
+    ${lesson ? `<p class="czsrc" style="margin-top:16px">Erklärung: <button class="linkbtn" data-act="lesson" data-id="${esc(lesson.id)}">${esc(lesson.title)}</button></p>` : ''}
+  </div>`;
+}
+const trCard = () => `<button class="duebar trbar" data-act="trainer" data-from="lesson"><span class="di">🎯</span><span class="dt">Metriken-Trainer starten<small>7 Stufen · immer neue Aufgaben · Lösung mit Erklärung nach jeder Antwort</small></span><span class="dgo">Los</span></button>`;
+Object.assign(A, {
+  trainer: d => { S.trBack = d && d.from === 'lesson' ? 'lesson' : 'learn'; go('trainer'); },
+  trStart: d => trInit(+d.lv),
+  trPick: d => { const R = S.tr, it = R.items[R.idx]; if (it.st.done) return; it.st.pick = +d.i; trDone(+d.i === it.t.a); },
+  trCheck: () => trCheck(),
+  trNext: () => { const R = S.tr; if (R.idx + 1 < R.items.length){ R.idx++; render(); window.scrollTo(0, 0); return; }
+    const ok = R.items.filter(x => x.st.ok).length; P.tr = P.tr || {}; const lv = (P.tr.lv = P.tr.lv || {}), e = lv[R.lv] || (lv[R.lv] = {});
+    e.best = Math.max(e.best || 0, ok); e.n = (e.n || 0) + 1; if (ok >= TR_PASS) e.pass = true; save(); go('trres'); },
+  trQuit: () => { S.tr = null; go('trainer'); },
 });
 /* ================= STUDY DEFENSE – Tower Defense mit Lernfragen ================= */
 /* Alle Werte zum Balancing an einer Stelle: */
